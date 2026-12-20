@@ -100,13 +100,20 @@ window.LSV_PRELOAD = [{"preloadKey": "statistiek-spreidingsdiagrammen", "name": 
 <script>
 "use strict";
 /* ======================= opslag ======================= */
-const STORE_KEY = "leerstofverwerker.v1";
+/* ===== SUPABASE-INSTELLINGEN: vul deze twee waarden in (zie stappenplan) =====
+   Staan ze ingevuld, dan moet iedereen inloggen en loopt alle AI via je beveiligde
+   Supabase-functie "ai" (de Gemini-sleutel staat dan veilig bij Supabase, niet in dit bestand). */
+const SUPABASE_URL = "https://gepzncfitvqedeysbvmn.supabase.co";   // bv. "https://abcdefghijkl.supabase.co"
+const SUPABASE_KEY = "sb_publishable_XTM_GrH8ovnz8g0ZUedlcg_xQ48d2zT";   // de "publishable key" (sb_publishable_...) of de "anon public" key
+/* ============================================================================ */
+const USE_SUPABASE = !!(SUPABASE_URL && SUPABASE_KEY);
+const BASE_STORE_KEY = "leerstofverwerker.v1";
+let STORE_KEY = BASE_STORE_KEY;
 const MODEL_DEFAULT = "claude-opus-5-5";
-// Vaste Gemini-sleutel van de eigenaar. Deel dit bestand niet: wie het heeft, kan deze sleutel gebruiken.
-const BUILTIN_GEMINI_KEY = "AQ.Ab8RN6JfB6qmEmK7NNepxCTD4y8EcFSGGIJlnuXKdAvWmctX3Q";
 const GEMINI_DEFAULT_MODEL = "gemini-flash-latest";
-let S = load();
-if(BUILTIN_GEMINI_KEY && !S.geminiKey){ S.geminiKey = BUILTIN_GEMINI_KEY; if(!S.provider || S.provider==="manual") S.provider = "gemini"; if(!S.geminiModel) S.geminiModel = GEMINI_DEFAULT_MODEL; }
+const GEMINI_FALLBACK_MODEL = "gemini-flash-lite-latest";
+let S = USE_SUPABASE ? null : load();
+let SB = null, SESSION = null;
 function load(){
   try{ const s = JSON.parse(localStorage.getItem(STORE_KEY)); if(s && s.subjects) return s; }catch(e){}
   return {apiKey:"", model:MODEL_DEFAULT, subjects:{}, order:[]};
@@ -126,6 +133,7 @@ function math(el){ try{ if(window.renderMathInElement) renderMathInElement(el,{d
 /* ======================= AI-laag ======================= */
 // Met API-sleutel: rechtstreeks naar de Claude API. Zonder sleutel: kopieer/plak via claude.ai.
 function provider(){
+  if(USE_SUPABASE) return "server";
   if(S.provider==="gemini" && S.geminiKey) return "gemini";
   if(S.provider==="claude" && S.apiKey) return "claude";
   if(!S.provider){ if(S.geminiKey) return "gemini"; if(S.apiKey) return "claude"; }
@@ -136,7 +144,8 @@ async function askClaude({system, prompt, maxTokens=16000, expectJSON=false, tit
   return await manualRound(system, prompt, expectJSON, title);
 }
 async function callApi(system, messages, maxTokens, expectJSON=false){
-  return provider()==="gemini" ? await callGemini(system, messages, maxTokens, expectJSON) : await callClaudeApi(system, messages, maxTokens);
+  const p = provider();
+  return (p==="gemini"||p==="server") ? await callGemini(system, messages, maxTokens, expectJSON) : await callClaudeApi(system, messages, maxTokens);
 }
 /* ---- Gemini (Google AI Studio, gratis niveau) ---- */
 const GEM_BASE = "https://generativelanguage.googleapis.com/v1beta";
@@ -153,22 +162,36 @@ function pickGeminiModel(models){
     return v*100 + (/flash/.test(id)?20:-1000) + (/lite/.test(id)?-10:0) + (/pro/.test(id)?-30:0) + (/preview|exp/.test(id)?-1:0) + (/latest/.test(id)?2:0); };
   return models.slice().sort((a,b)=>score(b.id)-score(a.id))[0]?.id || "";
 }
+// Eén Gemini-aanroep: rechtstreeks met eigen sleutel, of via de Supabase-functie "ai".
+async function gemFetch(model, body){
+  if(provider()==="server"){
+    const {data} = await SB.auth.getSession(); const tok = data?.session?.access_token;
+    if(!tok){ showLogin("Je sessie is verlopen. Log opnieuw in."); throw new Error("Geannuleerd"); }
+    return fetch(`${SUPABASE_URL}/functions/v1/ai`, {method:"POST", headers:{"content-type":"application/json", "Authorization":"Bearer "+tok, "apikey":SUPABASE_KEY}, body:JSON.stringify({model, body})});
+  }
+  return fetch(`${GEM_BASE}/models/${encodeURIComponent(model)}:generateContent`, {method:"POST", headers:{"content-type":"application/json","x-goog-api-key":S.geminiKey}, body:JSON.stringify(body)});
+}
 async function callGemini(system, messages, maxTokens, expectJSON){
+  if(provider()==="server") S.geminiModel = S.geminiModel || GEMINI_DEFAULT_MODEL;
   if(!S.geminiModel){ const ms = await listGeminiModels(S.geminiKey); S.geminiModel = pickGeminiModel(ms); save(); if(!S.geminiModel) throw new Error("Geen bruikbaar Gemini-model gevonden voor deze sleutel."); }
   const body = {
     systemInstruction:{parts:[{text:system}]},
     contents: messages.map(m=>({role: m.role==="assistant"?"model":"user", parts:[{text:m.content}]})),
-    generationConfig:{maxOutputTokens: Math.max(maxTokens, 32768), temperature:0.7, ...(expectJSON?{responseMimeType:"application/json"}:{})}
+    generationConfig:{maxOutputTokens: Math.max(maxTokens, 32768), temperature:0.7, thinkingConfig:{thinkingLevel:"low"}, ...(expectJSON?{responseMimeType:"application/json"}:{})}
   };
-  const send = model => fetch(`${GEM_BASE}/models/${encodeURIComponent(model)}:generateContent`, {method:"POST", headers:{"content-type":"application/json","x-goog-api-key":S.geminiKey}, body:JSON.stringify(body)});
+  const send = async model => { let r = await gemFetch(model, body);
+    if(r.status===400){ const t = await r.clone().text(); if(/thinking/i.test(t)){ delete body.generationConfig.thinkingConfig; r = await gemFetch(model, body); } }
+    return r; };
   let res = await send(S.geminiModel);
   // overbelast: even wachten en opnieuw, daarna uitwijken naar het lichtere model
   if(res.status===503 || res.status===500){ await new Promise(r=>setTimeout(r,4000)); res = await send(S.geminiModel); }
-  if((res.status===503 || res.status===500 || res.status===429) && S.geminiModel!=="gemini-flash-lite-latest"){ res = await send("gemini-flash-lite-latest"); if(res.ok) toast("Gemini was druk; dit antwoord kwam van het lichtere Flash-Lite-model."); }
+  if((res.status===503 || res.status===500 || res.status===429) && S.geminiModel!==GEMINI_FALLBACK_MODEL){ res = await send(GEMINI_FALLBACK_MODEL); if(res.ok) toast("Gemini was druk; dit antwoord kwam van het lichtere Flash-Lite-model."); }
   if(!res.ok){ const t = await res.text();
-    if(res.status===429) throw new Error("Je gratis Gemini-limiet is even bereikt. Wacht een minuut (of tot morgen bij de daglimiet) of kies een ander model bij Instellingen.");
-    if(res.status===404) { S.geminiModel=""; save(); throw new Error("Dit Gemini-model bestaat niet meer. Probeer opnieuw: de app kiest nu automatisch een ander model."); }
+    if(provider()==="server" && res.status===401){ showLogin("Je sessie is verlopen. Log opnieuw in."); throw new Error("Geannuleerd"); }
+    if(res.status===429) throw new Error("De gratis Gemini-limiet is even bereikt. Wacht een minuut (of tot morgen bij de daglimiet).");
+    if(res.status===404 && provider()!=="server") { S.geminiModel=""; save(); throw new Error("Dit Gemini-model bestaat niet meer. Probeer opnieuw: de app kiest nu automatisch een ander model."); }
     if(res.status===503) throw new Error("Gemini is even overbelast. Probeer het over een minuutje opnieuw.");
+    if(/API key not valid|API_KEY_INVALID|ACCESS_TOKEN_TYPE/i.test(t)) throw new Error("De Gemini-sleutel werkt niet (meer). Maak een nieuwe aan op aistudio.google.com/apikey"+(provider()==="server"?" en zet ze als GEMINI_API_KEY bij Supabase.":" en plak ze bij Instellingen."));
     throw new Error(`Gemini-fout ${res.status}: ${t.slice(0,300)}`); }
   const d = await res.json();
   if(d.promptFeedback?.blockReason) throw new Error("Gemini weigerde dit verzoek ("+d.promptFeedback.blockReason+").");
@@ -237,7 +260,7 @@ OPDRACHT: Maak een ${cfg.practice?"oefenreeks":"volledig proefexamen"}${cfg.topi
 - ${cfg.mc} meerkeuzevragen (type "mc", 4 opties, precies één juist antwoord)
 - ${cfg.num} reken-/toepassingsvragen met een numeriek eindantwoord (type "num"); geef de nodige gegevens in de vraag en een tolerantie voor afronding
 - ${cfg.open} open vragen (type "open") die inzicht, uitleg of interpretatie vragen, elk met een modelantwoord en verbetersleutel
-Moeilijkheid: ${cfg.level}. Spreid de vragen over alle hoofdstukken/onderwerpen van de samenvatting${cfg.topic?" (binnen het gekozen onderwerp)":""}. Varieer tussen kennis, begrip en toepassing. Zet de juiste optie bij meerkeuze niet steeds op dezelfde plaats.
+Moeilijkheid: ${cfg.level}.${cfg.part?`\nDEELOPDRACHT: ${cfg.part}`:""} Spreid de vragen over alle hoofdstukken/onderwerpen van de samenvatting${cfg.topic?" (binnen het gekozen onderwerp)":""}. Varieer tussen kennis, begrip en toepassing. Zet de juiste optie bij meerkeuze niet steeds op dezelfde plaats.
 
 JSON-formaat:
 {
@@ -289,6 +312,7 @@ $("#btnSettings").onclick = openSettings;
 
 function render(){
   const app = $("#app");
+  if(USE_SUPABASE && !SESSION){ app.innerHTML = viewLogin(); bindLogin(); return; }
   if(route.view==="home") app.innerHTML = viewHome();
   else if(route.view==="subject") app.innerHTML = viewSubject();
   else if(route.view==="take") app.innerHTML = viewTake();
@@ -726,8 +750,20 @@ async function genExam(){
   if(cfg.mc+cfg.num+cfg.open===0) return toast("Kies minstens één vraag.");
   busy(btn,true,"Examen opstellen... (dit kan 1 tot 3 minuten duren)");
   try{
-    const txt = await askClaude({system:SYS_EXAM, prompt:examPrompt(s,cfg), expectJSON:true, title:"Proefexamen opstellen"});
-    const ex = normalizeExam(parseJSON(txt), cfg);
+    let ex;
+    if(provider()==="manual"){ ex = normalizeExam(parseJSON(await askClaude({system:SYS_EXAM, prompt:examPrompt(s,cfg), expectJSON:true, title:"Proefexamen opstellen"})), cfg); }
+    else {
+      // in kleinere delen tegelijk laten maken: sneller en binnen de tijdslimieten
+      const parts=[]; const CH=8;
+      const split=(n,key,label)=>{ const k=Math.ceil(n/CH); for(let j=0;j<k;j++){ const cnt=Math.min(CH,n-j*CH);
+        parts.push({...cfg, mc:0,num:0,open:0,[key]:cnt, part:`Maak in deze deelopdracht alleen de ${label}.${k>1?` Neem vooral leerstof uit deel ${j+1} van ${k} van de samenvatting (de samenvatting in ${k} gelijke stukken verdeeld, in volgorde).`:""}`}); } };
+      split(cfg.mc,"mc","meerkeuzevragen"); split(cfg.num,"num","rekenvragen"); split(cfg.open,"open","open vragen");
+      const res = await Promise.all(parts.map(p=>askClaude({system:SYS_EXAM, prompt:examPrompt(s,p), expectJSON:true}).then(t=>parseJSON(t))));
+      const merged = {titel:res[0]?.titel, onderwerpen:[...new Set(res.flatMap(r=>r.onderwerpen||[]))], vragen:res.flatMap(r=>r.vragen||[])};
+      const order={mc:0,num:1,open:2}; merged.vragen.sort((a,b)=>(order[a.type]??3)-(order[b.type]??3));
+      ex = normalizeExam(merged, cfg);
+      if(/^proefexamen$/i.test(ex.titel)||!res[0]?.titel) ex.titel = `Proefexamen ${s.name}`;
+    }
     s.exams.push(ex); save(); toast(`Proefexamen klaar: ${ex.vragen.length} vragen`); render();
   }catch(e){ if(e.message!=="Geannuleerd") toast(e.message,6000); busy(btn,false); }
 }
@@ -795,6 +831,14 @@ function printExam(s, id){
 function openModal(html){ $("#modalRoot").innerHTML = `<div class="modal-bg"><div class="modal">${html}</div></div>`; return $(".modal"); }
 function closeModal(){ $("#modalRoot").innerHTML=""; }
 function openSettings(){
+  if(USE_SUPABASE){ const m=openModal(`<h2>Instellingen</h2><p class="muted">Ingelogd als <b>${esc(SESSION?.user?.email||"")}</b>. De AI (Google Gemini) loopt via de beveiligde server van Leerstofverwerker; je hoeft zelf geen sleutel in te stellen.</p>
+      <h3>Back-up van je vakken</h3><div class="row"><button id="bkOut">Alles exporteren</button><button id="bkIn">Back-up terugzetten</button><input type="file" id="bkFile" accept=".json" hidden></div>
+      <div class="row" style="justify-content:flex-end;margin-top:20px"><button id="setCancel">Sluiten</button></div>`);
+    $("#setCancel",m).onclick=closeModal;
+    $("#bkOut",m).onclick=()=>download("leerstofverwerker-backup.json", JSON.stringify({...S, apiKey:"", geminiKey:""}));
+    $("#bkIn",m).onclick=()=>$("#bkFile",m).click();
+    $("#bkFile",m).onchange=ev=>ev.target.files[0].text().then(t=>{ const d=JSON.parse(t); if(!d.subjects) throw new Error("Ongeldig bestand"); if(!confirm("Alle huidige vakken vervangen door deze back-up?")) return; S=d; save(); closeModal(); go({view:"home"}); }).catch(e=>toast("Mislukt: "+e.message));
+    return; }
   const prov = S.provider || (S.geminiKey?"gemini":S.apiKey?"claude":"gemini");
   const m = openModal(`<h2>Instellingen</h2>
     <label>Welke AI gebruikt de app?</label>
@@ -846,14 +890,75 @@ function openSettings(){
     if(!confirm("Alle huidige vakken vervangen door deze back-up?")) return; Object.assign(d,{apiKey:S.apiKey, geminiKey:S.geminiKey, geminiModel:S.geminiModel, provider:S.provider}); S=d; save(); closeModal(); go({view:"home"}); }).catch(e=>toast("Mislukt: "+e.message));
 }
 
+/* ======================= inloggen (Supabase) ======================= */
+let loginMsg = "", loginMode = "in";
+function viewLogin(){
+  return `<div class="card" style="max-width:420px;margin:40px auto">
+    <h2 style="margin-top:0">${loginMode==="in"?"Inloggen":"Account aanmaken"}</h2>
+    <p class="muted">Log in om Leerstofverwerker te gebruiken.</p>
+    ${loginMsg?`<div class="hint">${esc(loginMsg)}</div>`:""}
+    <label>E-mailadres</label><input id="lEmail" type="email" autocomplete="email">
+    <label>Wachtwoord</label><input id="lPass" type="password" autocomplete="${loginMode==="in"?"current-password":"new-password"}">
+    <div class="row" style="margin-top:14px;justify-content:space-between">
+      <a href="#" id="lSwitch" class="muted">${loginMode==="in"?"Nog geen account? Maak er een aan":"Al een account? Log in"}</a>
+      <button class="primary" id="lGo">${loginMode==="in"?"Inloggen":"Account aanmaken"}</button>
+    </div>
+    ${loginMode==="in"?`<div style="margin-top:10px"><a href="#" id="lForgot" class="muted" style="font-size:13px">Wachtwoord vergeten?</a></div>`:""}
+  </div>`;
+}
+function bindLogin(){
+  $("#btnSettings").style.display="none"; const lo=$("#btnLogout"); if(lo) lo.remove();
+  $("#lSwitch").onclick=ev=>{ev.preventDefault(); loginMode=loginMode==="in"?"up":"in"; loginMsg=""; render();};
+  $("#lPass").addEventListener("keydown",ev=>{ if(ev.key==="Enter") $("#lGo").click(); });
+  $("#lForgot")?.addEventListener("click",async ev=>{ ev.preventDefault(); const email=$("#lEmail").value.trim(); if(!email) return toast("Vul eerst je e-mailadres in.");
+    const {error}=await SB.auth.resetPasswordForEmail(email); loginMsg = error? error.message : "Als dit adres bestaat, kreeg je een mail om je wachtwoord te herstellen."; render(); });
+  $("#lGo").onclick=async ()=>{ const email=$("#lEmail").value.trim(), password=$("#lPass").value; const btn=$("#lGo");
+    if(!email||!password) return toast("Vul je e-mailadres en wachtwoord in.");
+    busy(btn,true,"");
+    try{
+      if(loginMode==="in"){ const {data,error}=await SB.auth.signInWithPassword({email,password}); if(error) throw error; await onSession(data.session); }
+      else { const {data,error}=await SB.auth.signUp({email,password}); if(error) throw error;
+        if(data.session) await onSession(data.session); else { loginMode="in"; loginMsg="Account aangemaakt. Bevestig je e-mailadres via de link in je mailbox en log daarna hier in."; render(); } }
+    }catch(e){ busy(btn,false); loginMsg = vertaalAuthFout(e.message||String(e)); render(); }
+  };
+}
+function vertaalAuthFout(m){
+  if(/Invalid login credentials/i.test(m)) return "E-mailadres of wachtwoord klopt niet.";
+  if(/Email not confirmed/i.test(m)) return "Bevestig eerst je e-mailadres via de link in je mailbox.";
+  if(/already registered|already been registered/i.test(m)) return "Er bestaat al een account met dit e-mailadres. Log in.";
+  if(/Password should be/i.test(m)) return "Kies een langer wachtwoord (minstens 6 tekens).";
+  if(/Signups not allowed/i.test(m)) return "Nieuwe accounts zijn uitgeschakeld. Vraag de beheerder om je uit te nodigen.";
+  return m;
+}
+function showLogin(msg){ SESSION=null; loginMsg=msg||""; loginMode="in"; go({view:"home"}); }
+async function onSession(session){
+  SESSION = session;
+  STORE_KEY = BASE_STORE_KEY + "." + session.user.id;   // elke gebruiker eigen gegevens
+  S = load(); applyPreload();
+  $("#btnSettings").style.display="";
+  if(!$("#btnLogout")){ const b=document.createElement("button"); b.id="btnLogout"; b.title=session.user.email; b.textContent="Uitloggen"; b.onclick=async()=>{ await SB.auth.signOut(); S=null; showLogin("Je bent uitgelogd."); }; $("header").appendChild(b); }
+  go({view:"home"});
+}
+async function boot(){
+  if(!USE_SUPABASE){ applyPreload(); render(); return; }
+  $("#app").innerHTML = `<div class="card muted" style="max-width:420px;margin:40px auto"><span class="spinner d"></span> Even geduld...</div>`;
+  try{
+    if(!window.supabase) await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2");
+    SB = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const {data} = await SB.auth.getSession();
+    SB.auth.onAuthStateChange((ev, session)=>{ if(ev==="SIGNED_OUT"){ SESSION=null; } if(ev==="TOKEN_REFRESHED" && session) SESSION=session; });
+    if(data.session) await onSession(data.session); else render();
+  }catch(e){ $("#app").innerHTML = `<div class="card" style="max-width:480px;margin:40px auto"><b>Kan niet verbinden met de inlogserver.</b><p class="muted">${esc(e.message)}</p><p class="muted">Controleer je internetverbinding en herlaad de pagina.</p></div>`; }
+}
+
 /* ======================= demo-inhoud ======================= */
 // Voorgeladen vakken (worden één keer toegevoegd als ze nog niet bestaan).
-const PRELOAD = window.LSV_PRELOAD || [];
-PRELOAD.forEach(v=>{ if(!S.order.some(id=>S.subjects[id]?.preloadKey===v.preloadKey)){ const id=uid(); S.subjects[id]={...structuredClone(v), id}; S.order.push(id); } });
-if(PRELOAD.length) save();
-
-window.addEventListener("load", ()=>render());
-render();
+function applyPreload(){
+  const PRELOAD = window.LSV_PRELOAD || [];
+  PRELOAD.forEach(v=>{ if(!S.order.some(id=>S.subjects[id]?.preloadKey===v.preloadKey)){ const id=uid(); S.subjects[id]={...structuredClone(v), id}; S.order.push(id); } });
+  if(PRELOAD.length) save();
+}
+boot();
 </script>
 </body>
 </html>
