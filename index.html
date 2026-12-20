@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Leerstofverwerker</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<style>
+:root{
+  --blue:#0b2e6b; --blue2:#1d4fa3; --orange:#e8590c; --bg:#f5f6fa; --card:#fff; --ink:#1c2333; --muted:#667085;
+  --line:#e3e6ee; --ok:#1a7f37; --bad:#c62828; --warn:#b26a00; --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+header{background:var(--blue);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:10}
+header h1{font-size:19px;margin:0;cursor:pointer;letter-spacing:.2px}
+header h1 span{color:#ffb38a}
+header .sp{flex:1}
+header button{background:transparent;border:1px solid rgba(255,255,255,.4);color:#fff}
+header button:hover{background:rgba(255,255,255,.12)}
+main{max-width:1050px;margin:0 auto;padding:22px 18px 80px}
+button{font:inherit;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;cursor:pointer}
+button:hover{background:#f0f2f7}
+button.primary{background:var(--orange);border-color:var(--orange);color:#fff;font-weight:600}
+button.primary:hover{background:#cf4f0a}
+button.blue{background:var(--blue2);border-color:var(--blue2);color:#fff}
+button.blue:hover{background:#163f85}
+button.small{padding:4px 10px;font-size:13px}
+button:disabled{opacity:.5;cursor:default}
+input,textarea,select{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;color:var(--ink);width:100%}
+textarea{min-height:120px;resize:vertical}
+label{font-size:14px;color:var(--muted);display:block;margin:10px 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.subj{cursor:pointer;transition:box-shadow .15s}
+.subj:hover{box-shadow:0 4px 16px rgba(11,46,107,.12)}
+.subj h3{margin:0 0 6px}
+.muted{color:var(--muted);font-size:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{flex:0 0 auto}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin:8px 0 18px;flex-wrap:wrap}
+.tabs button{border:none;border-radius:8px 8px 0 0;background:transparent;padding:10px 14px;color:var(--muted);font-weight:600}
+.tabs button.on{color:var(--blue);box-shadow:inset 0 -3px 0 var(--orange)}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;background:#eef2fb;color:var(--blue2);margin-right:4px}
+.pill.o{background:#fff1e8;color:var(--orange)}
+.q{border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px;background:#fff}
+.q .qh{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+.q .qt{font-weight:600;white-space:pre-wrap}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin:6px 0;cursor:pointer;background:#fff}
+.opt:hover{background:#f7f8fc}
+.opt input{width:auto;margin-top:4px}
+.opt.sel{border-color:var(--blue2);background:#eef3ff}
+.opt.right{border-color:var(--ok);background:#e9f7ee}
+.opt.wrong{border-color:var(--bad);background:#fdecec}
+.expl{background:#f7f8fc;border-left:3px solid var(--blue2);padding:10px 12px;border-radius:6px;margin-top:10px;white-space:pre-wrap;font-size:15px}
+.ok{color:var(--ok)} .bad{color:var(--bad)} .warn{color:var(--warn)}
+.examtop{position:sticky;top:52px;background:var(--bg);padding:10px 0;z-index:5;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);margin-bottom:14px}
+.timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:20px;color:var(--blue)}
+.timer.low{color:var(--bad)}
+.nav{display:flex;flex-wrap:wrap;gap:4px}
+.nav button{width:34px;height:30px;padding:0;font-size:13px}
+.nav button.done{background:#eef3ff;border-color:var(--blue2)}
+.score{font-size:48px;font-weight:800;color:var(--blue)}
+.bar{height:10px;background:#eceff5;border-radius:99px;overflow:hidden}
+.bar>div{height:100%;background:var(--blue2)}
+.flash{min-height:220px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:20px;padding:30px;cursor:pointer;border-radius:14px;background:#fff;border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.04);white-space:pre-wrap}
+.flash.back{background:#f3f7ff}
+.chat{max-height:460px;overflow:auto;padding:6px}
+.msg{padding:10px 12px;border-radius:10px;margin:8px 0;white-space:pre-wrap;max-width:85%}
+.msg.u{background:var(--blue2);color:#fff;margin-left:auto}
+.msg.a{background:#fff;border:1px solid var(--line)}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal{background:#fff;border-radius:14px;max-width:760px;width:100%;max-height:90vh;overflow:auto;padding:22px}
+.modal h2{margin-top:0}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-3px}
+.spinner.d{border-color:var(--blue2);border-right-color:transparent}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;z-index:60;font-size:14px}
+table{border-collapse:collapse;width:100%}
+td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left;font-size:14px}
+.summary-view{white-space:pre-wrap;max-height:420px;overflow:auto;background:#fafbfd;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:14px}
+.hint{background:#fff8e6;border:1px solid #f5dfa6;border-radius:8px;padding:10px 12px;font-size:14px}
+@media print{header,.tabs,.noprint{display:none!important} body{background:#fff} .card,.q{border:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="homeLink">Leerstof<span>verwerker</span></h1>
+  <div class="sp"></div>
+  <button id="btnSettings">⚙︎ Instellingen</button>
+</header>
+<main id="app"></main>
+<div id="modalRoot"></div>
+
+<script>
+window.LSV_PRELOAD = [{"preloadKey": "statistiek-spreidingsdiagrammen", "name": "Statistiek", "summary": "Spreidingsdiagrammen\nDatum\n6 november 2026 16:48\n2\nSamenhang Tussen Variabelen\n= Kennis van de waarde van de ene variabele laat toe om de waarde van de andere\nvariabele beter te voorspellen\n1. Verklaarde variabele = meet een uitkomst van een studie\n2. Verklarende variabele = verklaart (of veroorzaakt) veranderingen in de\nverklaarde variabele\nSamenhang tussen twee variabelen:\n→ Een verandering in de ene gaat samen met een verandering in de andere\n→ Kennis van de waarde van de ene variabele laat toe om de waarde van de\nandere variabele beter te voorspellen\nAspecten:\n→ Aard van het verband: Welk soort verband bestaat er tussen de twee variabelen\n(lineair: als de ene variabele stijgt, stijgt of daalt de andere volgens een rechte lijn,\nexponentieel, …)\n• Richting (positief of negatief verband)\n• Vorm (rechte lijn, kromme, geen duidelijk patroon,…)\n→ Sterkte van het verband: hoe sterk hangen de twee variabelen samen, mate\nwaarin de ene variabele variabiliteit in de andere kan verklaren (sterk of zwak\nverband)\n→ Grootte van het effect: Hoe groot is de verandering in Y wanneer X verandert\n\fVerbanden\nAnalytisch verband\n= Kennis van meetwaarde voor 1 variabele laat toe de meetwaarde voor de andere\nvariabele\nperfect te voorspellen\nStochastisch verband\n\f= Kennis van meetwaarde voor 1 variabele laat slechts toe de meetwaarde voor de\nandere variabele min of meer correct te schatten\nMonotoon verband\n= Twee variabelen veranderen steeds in dezelfde richting, maar niet noodzakelijk\nvolgens een rechte lijn, gaat altijd in één richting, maar hoeft geen rechte lijn te zijn\n- Positief monotoon verband: als X stijgt, stijgt Y ook (of blijft gelijk)\n- Negatief monotoon verband: als X stijgt, daalt Y (of blijft gelijk)\nLineair verband = rechte lijn\n↔\nMonotoon verband = kan kromme zijn\nSpreidingsdiagrammen (scatterplot)\n= Een grafiek waarmee je het verband tussen twee variabelen onderzoekt, bij elk\nindividu worden (vaak tegelijkertijd) twee variabelen gemeten op interval- of\nrationiveau, rlk punt in de figuur stelt\n(ten minste) één individu voor\nX-as: verklarende variabele\nY-as: verklaarde variabele\nJe kan verklaarde en verklarende variabele ook omdraaien\n\f→ Kijk naar het algemene beeld en naar duidelijke afwijkingen daarvan\n→ Beschrijf het algemene beeld in termen van richting, vorm en sterkte van het\nverband en grootte van het effect\n→ Uitschieters = belangrijke afwijkingen van de algemene trend.\nVb.\n→ Om een categorische variabele toe te voegen kunnen data-punten verschillend\ngekleurd worden per categorie\nVb.\n\fSoorten variabelen en associatiematen\nSoorten variabelen:\nDichotome variabelen = variabele die slechts twee mogelijke waarden heeft\nContinue variabelen = variabele die oneindig veel mogelijke waarden kan\naannemen binnen een bepaald interval\nAssociatiematen:\n2 dichotome variabelen → λ (Lambda)\n1 continue en 1 dichotome variabele → t test\n2 continue variabelen → r (correlatie)\nλ (Lambda) → Associatie tussen 2 dichotome variabelen (vanaf nominaal\nmeetniveau)\n= Meet hoeveel beter je een variabele kan voorspellen als je de andere variabele\nkent, altijd een waarde tussen 0 en 1\n\fλ → proportie van de vermindering in voorspellingsfouten = (oorspronkelijk\naantal fouten - aantal fouten als 2de variabele gekend is) / oorspronkelijk aantal\nfouten\n- LambdaX|Y geeft weer hoe de kennis van variabele Y helpt bij het voorspellen\nvan variabele X\n- LambdaY|X geeft weer hoe de kennis van variabele X helpt bij het voorspellen\nvan variabele Y\nVb1.\nλantwoord/gender = (40 - 2) / 40 = 0,95\n→ Indien gender gekend maak je 95% minder fouten bij het voorspellen van het\nantwoord dan wanneer gender onbekend is (λantwoord/gender = 0,95)\nVb2.\n→ Indien gender gekend maak je 17% minder fouten bij het voorspellen van het\nantwoord op de vraag dan wanneer gender onbekend is\n!Opmerking: Lambda is niet (altijd) symmetrisch\n\fT-test → associatie tussen 1 dichotome variabele en 1 kwantitatieve\n= De resultaten (r) uit de steekproef veralgemenen naar de populatie\nH0 → r = 0: er is geen verband tussen x en y (in de populatie)\nHoe hoger r² (en dus ook r) en hoe groter N, hoe minder waarschijnlijk dat we H0\nzullen aanvaarden\nt-waarde ≥ 2 wijst op een significant verschil tussen de vergeleken groepen\nCorrelatie → associatie tussen 2 interval (continue) variabelen\n= Een maat voor het lineaire verband tussen 2 variabelen die allebei minstens op\nintervalniveau zijn gemeten\nAlgemene formule:\n1. Determinatiecoëfficiënt: r²\n2. Correlatiecoëfficiënt: r\nKenmerken van Correlaties:\nr ligt altijd tussen –1 en 1\nNaarmate r meer verschilt van 0 en nadert naar –1 of 1 liggen de datapunten\ndichter bij de regressierechte\nr > 0 = positief verband\nr < 0 = negatief verband\nEen correlatiecoëfficiënt dicht bij 0 duidt op een erg zwak verband of mogelijk\nop een niet-lineair verband\n\fDe extreme waarden r = –1 en r = 1 komen enkel voor in geval van een perfect\nlineair verband\nCorrelatie maakt geen onderscheid tussen verklarende en verklaarde\nvariabelen\nBeide variabelen moeten kwantitatief zijn (of 1 dichotoom)\nCorrelatie heeft geen meeteenheid en verandert niet door een lineaire\ntransformatie van een meetschaal\nCorrelatie wordt sterk beïnvloed door uitschieters\n1. Determinatiecoëfficiënt: r²\n= Geeft aan in welke mate verbetert de voorspelling van y indien x gekend is, bij\ngebruik van de regressierechte y=b0+b1x tegenover zonder kennis van de\nregressierechte,\nλ\n↔\nr²\nλ: In welke mate kan men bij 2 dichotome variabelen de waarde van de verklaarde\nvariabele beter voorspellen als de waarde van de verklarende waarde gekend is\nr²: Meet hoeveel procent van de variabiliteit in y verklaard wordt door x, in welke\nmate verbetert de voorspelling van de verklaarde variabele als de waarde van de\nverklarende variabele gekend is, bij gebruik van de regressierechte ŷ = 𝑏0 + 𝑏1𝑥,\nproportionele reductie van de fout, proportie van de variantie in y die verklaard\nwordt door (variantie in) x\n→ Kwadratensom van fouten ZONDER kennis van x\nΣ(yi - ȳ)²\nȳ = Als x ongekend is dit de beste schatter voor y\n\f→ Kwadratensom van fouten MET kennis van x\nΣ(yi - ŷ)²\nŷ = Als x gekend is dit de beste schatter voor y, voorspelde waarde van y op basis\nvan de waarde van x (ŷ = a + bx)\n→ Proportie van de variantie in y die wordt verklaard door (variantie in) x\nConclusie:\nŷ = de schatting voor yi als x gekend is\nȳ = de schatting voor yi als x ongekend is\nFout als x ongekend is = yi – ȳ\nFout als x gekend is = yi – ŷ\n→ Dan is 𝒓² de proportie verklaarde variantie als je informatie over de andere\nvariabele\nmag gebruiken\nDeterminatiecoëfficiënt: r² = (Σ(yi - ȳ)² - Σ(yi - ŷ)²) / Σ(yi - ȳ)²\n\fVb.\n→ Als we de leiderschapsstijl van een team kennen kunnen we de productiviteit\nvan het team 15% beter voorspellen dan zonder die informatie\nr² hangt af van verschil tussen groepsgemiddelden en variantie binnen de\ngroepen\nFormule met ŷ\n→ sŷ² / sy²\n2. Pearson Correlatiecoëfficiënt r (Pearson-Bravais-Galton)\n= Meet de sterkte en richting van het lineaire verband tussen twee kwantitatieve\nvariabelen, ligt altijd tussen -1 en +1\nr = cov(xy) / sx x sy\nof\n\fr = Σ(zx) (zy) / N\ncov(xy) = covariantie tussen x en y\nsx = standaardafwijking van x\nsy = standaardafwijking van y\n→ (n-1) voor schatting van populatieparameter\n→ n voor beschrijven van steekproef\nKenmerken van de correlatiecoëfficiënt:\nr = 0 → geen lineair verband, regressierechten Y/X en X/Y staan loodrecht op\nelkaar\nrmax = +1 → volkomen positief lineair verband, regressierechten vallen samen en\nstijgen\nrmax = -1 → volkomen negatief lineair verband, regressierechten vallen samen en\ndalen\n\fVerband tussen r en t-test\nr = Pearson-correlatiecoëfficiënt: geeft de sterkte en richting van het verband\naan\nr² = verklaarde variantie: hoeveel procent van de verschillen in Y wordt door de\ngroepsindeling X verklaart\nVb. Als r = 0,3 dan is r² = 0,09 → 9% van de variantie in de ene variabele wordt\nverklaard\ndoor de variantie in de andere variabele\nt-test = onderzoekt of verschil tussen de twee groepsgemiddelden statistisch\nsignificant is\n→ Als r² hoog is, betekent dat de groepsindeling een groot deel van de verschillen\nin Y verklaart\n→ De nulhypothese H₀ (er is geen verband tussen X en Y, geen verschil tussen de\ngemiddelden van de twee groepen) wordt minder waarschijnlijk\nPearson-correlatiecoëfficiënt (r) → t-waarde\nFormule: t2-N = r √N-2 / r√1-r²\nN − 2 = vrijheidsgraden (df = degrees of freedom), geven aan hoeveel waarden vrij\nkunnen variëren bij een statistische berekening\nVb. 100 deelnemers → 98 vrijheidsgraden en gebruikt de t-verdeling t(98)\n\fN(0,1) = de standaardnormale verdeling (z-verdeling)\nt(100) = t-verdeling met 100 vrijheidsgraden\nt(5) = t-verdeling met 5 vrijheidsgraden\nType I-fout = H₀ verwerpen terwijl H₀ eigenlijk waar is, gearceerde zone rechts\ntoont de kans op zo een fout\n→ Hoe kleiner df, hoe breder de t-verdeling\n→ Hoe groter df, hoe meer de t-verdeling op de normale verdeling lijkt\n→ Bij een t-test gebruik je de t-verdeling met de juiste vrijheidsgraden\nWeinig vrijheidsgraden = dikkere staarten = meer kans op extreme waarden\n2. Statistisch significant ≠ Theoretisch relevant\n→ Statistisch significant: het gevonden verband is waarschijnlijk niet toevallig\nontstaan in de steekproef\n→ Theoretisch relevant: het verband is ook inhoudelijk belangrijk of sterk genoeg\nt ≥ 2 → verband is ongeveer statistisch significant op het 5%-niveau bij een grote\nsteekproef en een tweezijdige toets\nHoe groter je steekproef (N), hoe groter je t-waarde kan worden, zelfs als de\ncorrelatie (r) heel klein is → Er kan dus een heel zwak verband zijn dat toch\nstatistisch significant is\nN ≥ (4) (1 - r² / r²) + 2 → Hoe groot N moet zijn om een t-waarde van minstens 2 te\n\fverkrijgen\nVb.\nt = 2,19 → verband is statistisch significant\nr² = 0,0016 → verband verklaart slechts 0,16% van de variantie\n→ Verband is dus statistisch significant, maar inhoudelijk of theoretisch nauwelijks\nrelevant\nCovariantie\n= Geeft aan hoe twee variabelen samen veranderen, vertelt of ze in dezelfde of in\neen tegengestelde richting bewegen, het is dus een maat voor spreiding van twee\nvariabelen\nsxy = Σ(xi - x̄ ) (yi - ȳ) / N\n3 mogelijkheden:\n→ Positieve covariantie (𝒔𝒙𝒚 > 𝟎 ): als x stijgt, stijgt y meestal ook en omgekeerd\n(hoe meer je studeert, hoe hoger je examencijfer meestal is), er is een positieve\nlineaire samenhang tussen de twee variabelen 𝑥 en 𝑦\n→ Negatieve covariantie (𝒔𝒙𝒚 < 𝟎): als x stijgt, daalt y meestal en omgekeerd (hoe\nmeer je sport, hoe minder vrije tijd je meestal overhoudt), er is een negatieve\nlineaire samenhang tussen de twee variabelen 𝑥 en 𝑦\n→ Covariantie = 0 (𝒔𝒙𝒚 = 𝟎 ): er is geen lineaire samenhang tussen x en y\n\fCorrelatie ↔ Covariantie\n→ Beiden geven de mate van samenhang tussen twee variabelen weer\nEen correlatiecoëfficiënt\n= Een gestandaardiseerde maat voor de samenhang tussen twee variabelen,\ncorrigeert voor de schaal waarin de variabele gemeten is, altijd een getal tussen -1\nen 1\nEen covariantie\n= Geen gestandaardiseerde maat voor de samenhang tussen twee variabelen, is\nafhankelijk van de eenheden van de variabelen, kan elk getal aannemen\nVariantie\n= Geeft aan hoe sterk de waarden van één variabele verspreid liggen rond het\ngemiddelde\nWerkelijke variantie: sx² = Σ(xi - x̄ )² / N\nVoorspelde variantie:\nVb. Correlatiecoëfficiënt\n\fr = 36,6818/ 6,2304 x 6,4450 = 0,91\nVb. Correlatie van gestandaardiseerde variabelen (z-scores)\nLineaire regressie\n\f→ Regressielijn van Y op X (Y voorspellen voor gegeven X)\nJe vertrekt vanuit een bepaalde X-waarde en berekent het gemiddelde van de\nbijbehorende Y-waarden (ŷ), bekomen punten verbinden geeft gebroken lijn\n→ Regressielijn van X op Y (X voorspellen voor gegeven Y)\nJe vertrekt vanuit een bepaalde Y-waarde en berekent het gemiddelde van de\nbijbehorende X-waarden (x̂ ), bekomen punten verbinden geeft gebroken lijn\nRegressierechten = in het lineair regressiemodel worden deze regressielijnen\nvervangen door “best passende” rechten\nDe regressievergelijking\n= Je wil optimale lineaire regressielijn berekenen, doel is om de lijn te vinden die zo\ngoed mogelijk bij de waarnemingen past\n1. Regressielijn\nKan ook zo:\n\fŷ = de voorspelde waarde van Y, kan ook voor x̂\nSxy = Σ(xi - x̄ ) (yi - ȳ) / N\nrxy = Sxy / Sx x Sy (standaardeviatie)\nb1 = de regressiecoëfficiënt (richtingscoëfficiënt van de regressierechte), hoe\nsterk Y verandert als X met 1 stijgt\nb1 > 0 rechte stijgt\nb1 < 0 rechte daalt\nb0 = het startpunt van de lijn, regressierechte snijdt de Y-as in (0,b0)\nMethode van de kleinste kwadraten - Ingekorte formule regressielijn\n→ ŷ = b0 + b1 xi\nwaarbij y de verklaarde variabele en x de verklarende variabele is\nBepalen van regressierechten\n\fVoorspellen\n→ x invullen in formule\nBij vorig voorbeeld:\nx = 135\nŷ = 0,456 x 135 + 6,341\n2. Residu\n= verschil tussen de werkelijke waarde en de voorspelde waarde\n→ ei = yi - ŷx\nVb.\n- Werkelijke score: 15\n- Voorspelde score: 12\n→ Residu: 15 - 12 = 3\n\f3. Totaal residu\nJe wilt dat de totale afwijking tussen de werkelijke en voorspelde waarden zo klein\nmogelijk is\nWerkwijze:\n- Je berekent het residu voor elke persoon\n- Je kwadrateert elk residu\n- Je telt alle gekwadrateerde residuen op\n- Je zoekt de regressielijn waarbij deze som zo klein mogelijk is\n→ Σ(yi - b0 + b1 xi)²\n4. Kleinste-kwadratenmethode (least squares)\n= Wiskundig berekenen welke waarden van b0 en b1 de kleinste totale\nkwadratische afwijking opleveren, de Kleinste Kwadraten Regressie Rechte “van y\nop x” (Least-Squares Regression Line, LSRL) is de rechte waarvoor de som van\nkwadraten van de verticale afstanden van de datapunten tot die rechte minimaal\nzijn, meest gebruikte manier om een rechte te fitten op data\nOpmerkingen:\n1. Een verandering van 1 standaarddeviatie in x komt overeen met een\nverandering van r standaarddeviaties in y\n2. Extrapolatie:wanneer men een regressierechte gebruikt om een schatting voor\ny te maken op basis van een waarde van x die buiten het bereik (of de\nvariatiebreedte) van alle waarnemingen valt in de steekproef waarbij de\nregressierechte is berekend, leidt dit vaak tot een onnauwkeurige (onlogische)\nvoorspelling\n3. r verandert niet als de meeteenheid van de variabelen verandert\n4. De helling (of richtingscoëfficiënt) van de regressierechte verandert wel als de\nmeeteenheid van de variabelen verandert: de helling van de regressierechte in\ngram is 1000 groter dan de helling voor dezelfde gegevens in kilogram\n5. Een regressierechte gaat ALTIJD door het punt x̄ , ȳ (de gemiddelden van x en\ny)\n6. Het onderscheid tussen verklarende en verklaardevariabelen is belangrijk (er\nzijn meestal verschillende regressierechten voor regressie van y op x tegen\n\fover x op y (y/x lees ook:”y\nvoorspellen, gegeven x”)\n7. Zowel de correlatie als de regressierechte zijn niet robuust voor uitschieters\nRegressierechte in z-scores\n= Een toename van 1 standaarddeviatie in x komt overeen met een toename van r\nstandaarddeviaties in y, geldt ook wanneer regressierechte niet in z-waarden wordt\nuitgedrukt\n→ zŷ = r zx\nr = 1 of r = -1: Verandering in x gaat samen met een even sterke verandering in y\nVoor kleinere waarden van r: Verandering in x samengaat met een kleinere\nverandering in y\nResiduendiagram\n= een spreidingsdiagram van de residuen tegen over de verklarende variabele,\nlaten toe de “fit” van een regressierechte te evalueren\n→ Residuen moeten “random” verspreid liggen tegen over 0\n→ Patronen in de residuen wijzen op afwijkingen tegen over lineair verband\nUitschieters in de y richting → Grote residuen\nUitschieters in de x richting → Hebben vaak een grote invloed op de kleinste\nkadraten regressierechte, zodat het verwijderen van dergelijk punt de\nregressierechte sterk zou doen\nveranderen\nExtrapolatie\n= Voorspellen buiten het bereik van je gegevens, vaak minder betrouwbaar\n\fVb.\nAandachtspunten bij Correlatie en Regressie\n→ Beide beschrijven lineare verbanden en worden (sterk) beïnvloed door\nuitschieters\n→ Altijd eerst spreidingsdiagram maken en evalueren\n→ Voorzichtig met extrapoleren, vooral indien buiten het bereik van waarnemingen\nvoor x\n→ Opletten voor 3de variabelen (verborgen variabelen), kunnen een belangrijke rol\nspelen in een verband, terwijl ze niet worden beschouwd in de analyse\n→ Correlatie impliceert NIET altijd een oorzakelijk verband\nSimpson’s Paradox\n= Het verband tussen 2 variabelen kan vertekend worden door een 3de variabele\ndie (zelfs) de richting van het verband tussen de 2 variabelen kan omkeren als die\n3de variabele wordt genegeerd tegenover wanneer die 3de variabele niet wordt\ngenegeerd, de 3de variabele creëert subgroepen en wanneer die niet onderkend\nworden kan men verkeerde indrukken krijgen over het verband tussen de twee\nvariabelen, een verband dat bestaat binnen subgroepen apart kan\nverdwijnen of zelfs omgekeerd worden wanneer de data over de verschillende\ngroepen worden samengenomen tot 1 enkele groep, die omkering noemt men de\nparadox van Simpson\nVb.\n1. Boekenprijs × Aantal pagina’s\n\f2. Boekenprijs × Aantal pagina’s x Type boek\nOorzaak en gevolg\n\fOorzaak-gevolgrelaties vaststellen\n1. Een correct opgezet experiment kan oorzaak-gevolgrelaties aantonen\n2. Indien een experiment onmogelijk is kijken we naar:\n→ Sterkte van verband\n→ Consistentie van verband\n→ Of verband herhaaldelijk optreedt\n→ Of verband in veranderende omstandigheden optreedt\n→ Of hogere dosissen sterkere responsen geven\n→ Of een vermoedelijke oorzaak aan het effect vooraf gaat\n→ Of een vermoedelijke oorzaak plausibel is\nData analyse voor contingentietabellen\nContingentietabel\n= Een tabel waarin je het verband tussen twee categorische variabelen onderzoekt,\nje kijkt dus of er een samenhang bestaat tussen twee kenmerken\nMarginale Verdeling\n= De verdeling van één variabele afzonderlijk, zonder rekening te houden met de\nandere variabele, je vindt deze door de rijtotalen of kolomtotalen van een\ncontingentietabel te bekijken\n\fVoorwaardelijke verdelingen (Conditional distributions)\n= Beschrijft de waarden van een variabele bij cases die een specifieke waarde\nhebben voor een andere variabele\nVerloop:\n1. Kies de rij(en) of kolom(men) naar keuze\n2. Bereken op basis van de contingentietabel de voorwaardelijke verdeling (in\npercenten) voor die rij(en) of kolom(men)\n3. Maak een grafiek van de voorwaardelijke verdeling\n4. Vergelijk de verdelingen in een zij-aan-zij strookdiagram of een\ngesegmenteerde strookdiagram\n\fAssociatietechnieken\nQ-coëfficiënt\n= Een maat om de sterkte en richting van het verband tussen twee dichotome\n(tweedelige) nominale variabelen te meten\nFormule: Q = ad - bc / ad + bc\nQ = 0 → Geen verband\nQ = 1 (b=0 of c=0) → Maximum\nQ = -1 (a=0 of d=0) → Minimum\nVb.\nQ = 15 x 15 - 5 x 5 / 15 x 15 + 5 x 5\n= 225 - 25 / 225 + 25\n= 0,80\nImplicaties in 2x2 kruistabellen:\n→ a,b,c,d ≠ 0\n\fx² (chi-kwadraat)\n= Gebruik je om te onderzoeken of er een verband bestaat tussen twee\ncategorische variabelen, je kijkt of de verschillen tussen de waargenomen\naantallen en de verwachte aantallen groot genoeg zijn om van een verband te\nspreken\nGeobserveerde ↔ verwachte celfrequenties (op basis van marginale verdelingen\nin geval van statistische onafhankelijkheid)\nGeobserveerde frequenties (O): de aantallen die je werkelijk in je\ncontingentietabel ziet\nVerwachte frequenties (E): de aantallen die je zou verwachten als er géén\nverband bestaat tussen de twee variabelen\n\f1. Verwachte celfrequentie berekenen\nVb.\nFim(e) = 80 x 70 / 200 = 28\n2. x² (chi-kwadraat) berekenen\n→ Voor (r × k) kruistabellen (r ≥ 2, k ≥ 2) = contingentietabellen met r rijen en k\nkolommen\nStatistisch onafhankelijk → tellers = 0 → x² = 0\nStatistisch afhankelijk → tellers > 0 → x² > 0\nVb.\n\f→ Besluit: Variabelen zijn statistisch afhankelijk, jongens blijven vaker zitten dan\nmeisjes\nφ coëfficiënt (PHI)\nAlgemene formule: √ x²/N\nFormule bij 2x2 kruistabel: ad - bc / √(a + b) (c + d) (a+ c) (b + d)\nKenmerken van φ\nφ = 0 → geen verband\nφ is niet genormeerd, maximum kan variëren\nMaximum φ ² = L - 1 (L = minimum aantal rijen, aantal kolommen)\nVoorbeeld berekening φ\n\fContingentiecoëfficiënt C\nAlgemene formule: √ x² / N + 1 =\n√ φ² / φ² + 1\nKenmerken contingentiecoëfficiënt C\nC = 0 → geen verband\nC is niet genormeerd (maar wel steeds < 1)\nMaximum C = √ φ²max / φ²max + 1\nBij vorige voorbeeld\nC = √93,7 / 93,7 + 200\nCmax = √1 / 2 = 0,707\nRangcorrelaties\nτ (Tau) versus γ (Gamma)\n= Beide zijn maten om te onderzoeken hoe sterk en in welke richting er een\nverband bestaat tussen twee ordinale variabelen, belangrijkste verschil is hoe ze\nomgaan met knopen (ties of ex-aequo’s genoemd), betekent dat twee personen\ndezelfde score hebben op minstens één van de variabelen\nConcordant (C) = De volgorde is bij beide variabelen hetzelfde, als persoon A\nhoger scoort dan B op de ene variabele, scoort A ook hoger op de andere\n\fDiscordant (D): De volgorde is tegengesteld, als A hoger scoort dan B op de\nene variabele, scoort A lager op de andere\nFormule van totaal aantal paren: n x (n-1) / 2\n1. Kendall's tau (τ)\n→ Behoud knopen, je houdt alle mogelijke paren in de analyse, ook paren met\ngelijke scores (knopen) worden meegenomen in de berekening, daardoor kunnen\nknopen de waarde van tau kleiner maken\n= n! / 2!(n - 2)!\n→ Betekent het aantal mogelijke paren dat je kunt vormen uit n personen\n2. Goodmans gamma (γ)\n→ Verwijdert knopen, verwijdert alle paren met gelijke scores (knopen) uit de\nanalyse, je kijkt dus alleen naar de concordante en discordante paren, daardoor\nkan gamma een sterker verband aangeven dan tau\nEen rangcorrelatie = 1: als de ene variabele stijgt, stijgt de andere ook altijd →\nvolstrekt monotoon stijgend verband\nEen rangcorrelatie = 0: geen samenhang in een monotone richting → geen\nmonotoon verband\nEen rangcorrelatie = -1: als de ene variabele stijgt, daalt de andere altijd →\nvolstrekt monotoon dalend verband\n\fSituatie 1: Er zijn geen knopen\nAlle mogelijke paren zijn concordant of discordant\n↓\nDaarom geldt: τ = γ\nSituatie 2: Er zijn wel knopen\nEr zijn paren met gelijke scores\n↓\nDaarom geldt: τ > γ\nBij tau blijven deze paren meetellen in de berekening\nBij gamma worden deze paren verwijderd\nDaardoor is gamma bij een positief verband doorgaans groter dan tau\nInterpretatie van γ\nVb. Schoolvorderingen taal en wiskunde → γ = 33\n→ Indien kind B een beter resultaat heeft op taal dan kind A, dan is er 33% meer\nkans dat B ook een beter resultaat heeft voor wiskunde (dit geldt enkel als A en B\nniet hetzelfde resultaat\nhebben voor wiskunde) met andere woorden indien voor taal B > A, dan is er 67%\nkans dat B > A voor wiskunde en 33% kans dat B < A voor wiskunde\nVoorbeeld\n\fRangcorrelatiecoëfficiënt van Spearman (rs)\n= Pearson correlatie berekend op de rangen, gaat na in welke mate de\nrangordening van eenheden in 2 variabelen overeenstemmen, ruwe meetwaarden\nomzetten naar\nrangnummers, berekend op de rangen (niet de ruwe data!), rs is een getal tussen 1\nen -1 (-1 ≤ rs ≤ 1)\nVereenvoudigde rekenformule indien er weinig ex-aequos zijn:\nDi = (Xi - Yi) → verschil tussen rangnummers in paar i\nrs = 0 → Geen verband\nrs = 1 → Volmaakt positief verband (alle Di = 0)\nrs = -1 → Volmaakt negatief verband\nrs > 0 → Positief verband\nrs < 0 → Negatief verband\nVoorbeeld\n\fSpreidingsdiagrammen\n34", "exams": [{"id": "stat-demo-1", "titel": "Proefexamen Statistiek: samenhang, correlatie en regressie", "onderwerpen": ["Associatiematen kiezen", "Chi-kwadraat", "Correlatie (Pearson r)", "Covariantie", "Determinatiecoëfficiënt r²", "Oorzaak en gevolg", "Phi en C", "Q-coëfficiënt", "Rangcorrelaties", "Regressie", "Regressie in z-scores", "Regressie: residuen", "Regressie: residuendiagram", "Significantie vs relevantie", "Simpson", "Uitschieters", "Verbanden", "t-verdeling"], "vragen": [{"type": "mc", "onderwerp": "Correlatie (Pearson r)", "vraag": "Onderzoek A vindt $r = -0{,}85$, onderzoek B vindt $r = 0{,}40$. Welke uitspraak is correct?", "opties": ["Je kan de sterkte niet vergelijken zonder de covariantie te kennen.", "Beide verbanden zijn even sterk, want r is gestandaardiseerd.", "Het verband in A is sterker dan in B; het minteken zegt alleen iets over de richting.", "Het verband in A is zwakker dan in B, want $-0{,}85 < 0{,}40$."], "juist": 2, "uitleg": "De sterkte hangt af van hoe ver r van 0 ligt (|r|). |−0,85| = 0,85 > 0,40, dus A is sterker. Het teken geeft enkel de richting (negatief verband). r is gestandaardiseerd, dus vergelijken kan net wél zonder covariantie.", "punten": 1}, {"type": "mc", "onderwerp": "Regressie", "vraag": "Bij een studie naar lichaamsgewicht (Y) en lengte in cm (X) wordt Y omgezet van kilogram naar gram. Wat gebeurt er?", "opties": ["r blijft gelijk, de helling $b_1$ wordt 1000 keer groter.", "r wordt 1000 keer groter, de helling blijft gelijk.", "r en de helling worden allebei 1000 keer groter.", "r en de helling $b_1$ blijven allebei gelijk."], "juist": 0, "uitleg": "Correlatie heeft geen meeteenheid en verandert niet door een lineaire transformatie. De helling wel: elke cm extra lengte gaat nu samen met een verandering uitgedrukt in gram, dus een 1000 keer groter getal.", "punten": 1}, {"type": "mc", "onderwerp": "Regressie", "vraag": "Welk punt ligt ALTIJD op de kleinste-kwadratenregressierechte van y op x?", "opties": ["Het punt $(\\bar{x}, \\bar{y})$", "Het datapunt met het grootste residu", "Het punt $(\\bar{x}, 0)$", "Het punt $(0, \\bar{y})$"], "juist": 0, "uitleg": "De regressierechte gaat altijd door het punt van de gemiddelden $(\\bar{x}, \\bar{y})$. Dat volgt uit $b_0 = \\bar{y} - b_1\\bar{x}$.", "punten": 1}, {"type": "mc", "onderwerp": "Determinatiecoëfficiënt r²", "vraag": "Tussen studietijd en examenscore is $r = 0{,}50$. Welke interpretatie is correct?", "opties": ["50% van de variantie in examenscore wordt verklaard door studietijd.", "25% van de variantie in examenscore wordt verklaard door (de variantie in) studietijd.", "Studenten die 1 uur meer studeren, scoren gemiddeld 0,5 punt hoger.", "Studietijd veroorzaakt 25% van de examenscore."], "juist": 1, "uitleg": "$r^2 = 0{,}25$: 25% van de variantie in y wordt verklaard door x (proportionele reductie van de fout). De uitspraak over 0,5 punt per uur beschrijft een helling, geen correlatie. De uitspraak met ‘veroorzaakt’ maakt er ten onrechte een oorzakelijk verband van.", "punten": 1}, {"type": "mc", "onderwerp": "Associatiematen kiezen", "vraag": "Je wil de samenhang nagaan tussen geslacht (man/vrouw) en reactietijd in milliseconden. Welke techniek past volgens de cursus?", "opties": ["Q-coëfficiënt van Yule", "Spearmans rangcorrelatie", "t-toets", "Lambda (λ)"], "juist": 2, "uitleg": "Eén dichotome en één continue variabele: t-toets. Lambda en Q zijn voor twee dichotome/nominale variabelen, Spearman voor twee ordinale variabelen (rangen).", "punten": 1}, {"type": "mc", "onderwerp": "Significantie vs relevantie", "vraag": "In een grote steekproef vindt men $t = 2{,}19$ en $r^2 = 0{,}0016$. Wat is de beste conclusie?", "opties": ["Het verband is significant én inhoudelijk belangrijk.", "Het verband is statistisch significant maar theoretisch nauwelijks relevant: het verklaart maar 0,16% van de variantie.", "De t-waarde is fout berekend: bij zo'n kleine r² kan t nooit groter dan 2 zijn.", "Het verband is niet significant, want r² is bijna 0."], "juist": 1, "uitleg": "t ≥ 2 wijst op significantie op ongeveer het 5%-niveau. Met een grote N kan zelfs een heel zwakke correlatie significant worden. Statistisch significant ≠ theoretisch relevant.", "punten": 1}, {"type": "mc", "onderwerp": "Regressie: residuen", "vraag": "Voor een student voorspelt de regressierechte $\\hat{y} = 14$, terwijl de werkelijke score $y = 11$ is. Wat is het residu en wat betekent het?", "opties": ["−3: de werkelijke score ligt onder de rechte (de rechte overschat).", "+3: de rechte onderschat de score.", "−3: de rechte onderschat de score.", "+3: de werkelijke score ligt boven de rechte."], "juist": 0, "uitleg": "Residu $e_i = y_i - \\hat{y}_i = 11 - 14 = -3$. Een negatief residu betekent dat het punt onder de rechte ligt: de rechte voorspelt te hoog (overschat).", "punten": 1}, {"type": "mc", "onderwerp": "Regressie: residuendiagram", "vraag": "Een residuendiagram toont een duidelijk U-vormig patroon rond 0. Wat leid je daaruit af?", "opties": ["Het verband is waarschijnlijk niet lineair; een rechte is geen goed model.", "Er is sprake van de paradox van Simpson.", "De correlatie is gelijk aan 0.", "De regressierechte past goed, want de residuen liggen gemiddeld rond 0."], "juist": 0, "uitleg": "Residuen moeten willekeurig rond 0 verspreid liggen. Een systematisch patroon (zoals een U-vorm) wijst op een afwijking van een lineair verband.", "punten": 1}, {"type": "mc", "onderwerp": "Uitschieters", "vraag": "Welk type punt heeft meestal de grootste invloed op de ligging van de kleinste-kwadratenregressierechte?", "opties": ["Een uitschieter in de y-richting die dicht bij $\\bar{x}$ ligt", "Een uitschieter in de x-richting (ver van de andere x-waarden)", "Een punt precies op $(\\bar{x}, \\bar{y})$", "Een punt met residu 0"], "juist": 1, "uitleg": "Uitschieters in de x-richting zijn invloedrijk: weglaten kan de rechte sterk doen veranderen. Uitschieters in de y-richting leveren vooral grote residuen op.", "punten": 1}, {"type": "mc", "onderwerp": "Rangcorrelaties", "vraag": "Bij een rangcorrelatie tussen twee ordinale variabelen komen veel knopen (ex-aequo's) voor. Wat geldt dan, bij een positief verband?", "opties": ["τ is doorgaans groter dan γ, want τ telt knopen mee als concordant.", "γ is doorgaans groter dan τ, want γ laat paren met knopen weg.", "τ = γ, want knopen tellen bij beide niet mee.", "Je mag dan geen rangcorrelatie gebruiken."], "juist": 1, "uitleg": "Goodmans γ verwijdert de paren met knopen en kijkt alleen naar concordante en discordante paren; Kendalls τ houdt ze in de noemer. Daardoor is γ (in absolute waarde) groter dan of gelijk aan τ. Zonder knopen geldt τ = γ.", "punten": 1}, {"type": "mc", "onderwerp": "Chi-kwadraat", "vraag": "Wat betekent $\\chi^2 = 0$ in een kruistabel?", "opties": ["Alle geobserveerde frequenties zijn gelijk aan de verwachte frequenties: statistische onafhankelijkheid.", "De steekproef is te klein om iets te besluiten.", "Er is een negatief verband.", "De twee variabelen zijn perfect samenhangend."], "juist": 0, "uitleg": "χ² telt de (gekwadrateerde, gewogen) verschillen tussen O en E op. Als O = E in elke cel zijn alle tellers 0 en is χ² = 0: statistisch onafhankelijk.", "punten": 1}, {"type": "mc", "onderwerp": "Phi en C", "vraag": "Wat is de maximale waarde van $\\varphi^2$ in een kruistabel met 3 rijen en 4 kolommen?", "opties": ["4", "1", "2", "3"], "juist": 2, "uitleg": "$\\varphi^2_{max} = L - 1$ met L het minimum van het aantal rijen en kolommen. L = 3, dus $\\varphi^2_{max} = 2$. φ is dus niet genormeerd.", "punten": 1}, {"type": "mc", "onderwerp": "Phi en C", "vraag": "Wat is de maximale waarde van de contingentiecoëfficiënt C in een 2×2-tabel?", "opties": ["0,5", "1", "Er is geen maximum", "ongeveer 0,707"], "juist": 3, "uitleg": "In een 2×2-tabel is $\\varphi^2_{max} = 1$, dus $C_{max} = \\sqrt{1/(1+1)} = \\sqrt{0{,}5} \\approx 0{,}707$. C is altijd kleiner dan 1.", "punten": 1}, {"type": "mc", "onderwerp": "Verbanden", "vraag": "In een spreidingsdiagram stijgt Y altijd als X stijgt, maar volgens een duidelijke kromme. Welke uitspraak is correct?", "opties": ["Het verband is analytisch, dus r = 0.", "Het verband is lineair en Pearson r = 1.", "Het verband is negatief monotoon.", "Het verband is monotoon maar niet lineair; Spearman $r_s$ zal dichter bij 1 liggen dan Pearson r."], "juist": 3, "uitleg": "Altijd stijgend = positief monotoon. Omdat het geen rechte is, is Pearson r < 1. Spearman werkt op rangen: als de rangorde perfect overeenstemt is $r_s = 1$.", "punten": 1}, {"type": "mc", "onderwerp": "Regressie in z-scores", "vraag": "Er geldt $r = 0{,}5$. Een student scoort 2 standaardafwijkingen boven het gemiddelde op X. Wat is de voorspelde z-score op Y?", "opties": ["$z_{\\hat{y}} = 0{,}5$", "$z_{\\hat{y}} = 2$", "$z_{\\hat{y}} = 1$", "$z_{\\hat{y}} = 4$"], "juist": 2, "uitleg": "In z-scores is de regressierechte $z_{\\hat{y}} = r \\cdot z_x = 0{,}5 \\times 2 = 1$. Een verandering van 1 SD in x gaat samen met r SD in y.", "punten": 1}, {"type": "mc", "onderwerp": "Covariantie", "vraag": "Welke uitspraak over covariantie en correlatie is correct?", "opties": ["Covariantie ligt altijd tussen −1 en 1.", "Correlatie verandert als je de eenheden van X verandert.", "Een covariantie van 50 wijst altijd op een sterker verband dan een covariantie van 5.", "Covariantie hangt af van de meeteenheden; correlatie is gestandaardiseerd en eenheidsloos."], "juist": 3, "uitleg": "Covariantie is niet gestandaardiseerd en kan elk getal aannemen, afhankelijk van de eenheden. Je kan covarianties dus niet zomaar vergelijken. $r = s_{xy}/(s_x s_y)$ corrigeert daarvoor.", "punten": 1}, {"type": "mc", "onderwerp": "t-verdeling", "vraag": "Een correlatie wordt getoetst met N = 12 deelnemers. Welke uitspraak is correct?", "opties": ["Je gebruikt de t-verdeling met 12 vrijheidsgraden, die smaller is dan de normale verdeling.", "Je gebruikt t(11), want df = N − 1.", "Je gebruikt t(10); die heeft dikkere staarten dan N(0,1), dus je hebt een grotere t-waarde nodig voor significantie.", "Je gebruikt t(10); die is identiek aan de standaardnormale verdeling."], "juist": 2, "uitleg": "Voor een correlatie is df = N − 2 = 10. Hoe minder vrijheidsgraden, hoe breder de t-verdeling en hoe dikker de staarten. De vuistregel t ≥ 2 geldt alleen bij grote steekproeven.", "punten": 1}, {"type": "mc", "onderwerp": "Simpson", "vraag": "Wat beschrijft de paradox van Simpson?", "opties": ["Een correlatie wordt kleiner als je de meeteenheid verandert.", "Extrapolatie levert onbetrouwbare voorspellingen.", "Lambda is niet symmetrisch.", "Een verband binnen subgroepen kan verdwijnen of omkeren als je de groepen samenneemt, door een genegeerde derde variabele."], "juist": 3, "uitleg": "Een derde (verborgen) variabele maakt subgroepen. Negeer je die, dan kan het verband in de totale groep vertekend of zelfs omgekeerd zijn ten opzichte van het verband binnen elke subgroep (vb. boekenprijs × pagina's × type boek).", "punten": 1}, {"type": "num", "onderwerp": "Correlatie (Pearson r)", "vraag": "Gegeven: covariantie $s_{xy} = 12$, $s_x = 4$ en $s_y = 5$. Bereken de Pearson-correlatiecoëfficiënt r (twee decimalen).", "antwoord": 0.6, "tolerantie": 0.005, "eenheid": "", "uitwerking": "$r = \\dfrac{s_{xy}}{s_x \\cdot s_y} = \\dfrac{12}{4 \\times 5} = \\dfrac{12}{20} = 0{,}60$. Dus $r^2 = 0{,}36$: 36% verklaarde variantie.", "punten": 2}, {"type": "num", "onderwerp": "Significantie vs relevantie", "vraag": "In een steekproef van N = 102 is $r = 0{,}30$. Bereken de t-waarde met $t = \\dfrac{r\\sqrt{N-2}}{\\sqrt{1-r^2}}$ (twee decimalen).", "antwoord": 3.14, "tolerantie": 0.02, "eenheid": "", "uitwerking": "$\\sqrt{N-2} = \\sqrt{100} = 10$, dus teller $= 0{,}30 \\times 10 = 3$.\n$\\sqrt{1 - 0{,}09} = \\sqrt{0{,}91} = 0{,}9539$.\n$t = 3 / 0{,}9539 \\approx 3{,}14$ met df = 100. Want t ≥ 2: significant op ongeveer 5%.", "punten": 2}, {"type": "num", "onderwerp": "Q-coëfficiënt", "vraag": "In een 2×2-tabel zijn de celfrequenties a = 30, b = 10, c = 20, d = 40. Bereken Yules Q (drie decimalen).", "antwoord": 0.714, "tolerantie": 0.003, "eenheid": "", "uitwerking": "$Q = \\dfrac{ad - bc}{ad + bc} = \\dfrac{30\\times40 - 10\\times20}{30\\times40 + 10\\times20} = \\dfrac{1200 - 200}{1200 + 200} = \\dfrac{1000}{1400} \\approx 0{,}714$. Een vrij sterk positief verband.", "punten": 2}, {"type": "num", "onderwerp": "Chi-kwadraat", "vraag": "In een kruistabel met N = 150 heeft een cel een rijtotaal van 60 en een kolomtotaal van 50. Wat is de verwachte celfrequentie E bij statistische onafhankelijkheid?", "antwoord": 20, "tolerantie": 0.01, "eenheid": "", "uitwerking": "$E = \\dfrac{\\text{rijtotaal} \\times \\text{kolomtotaal}}{N} = \\dfrac{60 \\times 50}{150} = \\dfrac{3000}{150} = 20$.", "punten": 2}, {"type": "num", "onderwerp": "Regressie", "vraag": "Gegeven: $\\bar{x} = 10$, $\\bar{y} = 50$, $s_x = 2$, $s_y = 5$ en $r = 0{,}8$. Bereken de voorspelde waarde $\\hat{y}$ voor $x = 13$.", "antwoord": 56, "tolerantie": 0.05, "eenheid": "", "uitwerking": "$b_1 = r \\cdot \\dfrac{s_y}{s_x} = 0{,}8 \\times \\dfrac{5}{2} = 2$.\n$b_0 = \\bar{y} - b_1\\bar{x} = 50 - 2\\times10 = 30$.\n$\\hat{y} = 30 + 2 \\times 13 = 56$.", "punten": 2}, {"type": "num", "onderwerp": "Significantie vs relevantie", "vraag": "Hoe groot moet N minstens zijn om bij $r = 0{,}20$ een t-waarde van minstens 2 te halen? Gebruik $N \\geq 4\\cdot\\dfrac{1-r^2}{r^2} + 2$.", "antwoord": 98, "tolerantie": 0.5, "eenheid": "", "uitwerking": "$r^2 = 0{,}04$, $1 - r^2 = 0{,}96$.\n$\\dfrac{0{,}96}{0{,}04} = 24$, dus $N \\geq 4 \\times 24 + 2 = 98$.\nMet minstens 98 deelnemers wordt zelfs een zwak verband (4% verklaarde variantie) significant.", "punten": 2}, {"type": "open", "onderwerp": "Oorzaak en gevolg", "vraag": "In Belgische gemeenten blijkt een sterke positieve correlatie (r = 0,78) tussen het aantal verkochte ijsjes en het aantal verdrinkingen per maand. Een journalist schrijft: “IJs eten maakt zwemmen gevaarlijk.” Bespreek deze conclusie. Gebruik de juiste begrippen en leg uit hoe je wél een oorzakelijk verband zou kunnen onderbouwen.", "modelantwoord": "De conclusie is niet geldig: correlatie impliceert geen oorzakelijk verband. Er is waarschijnlijk een derde (verborgen) variabele, namelijk de temperatuur/het seizoen: bij warm weer wordt er meer ijs gegeten én meer gezwommen, dus meer verdrinkingen. Om oorzaak-gevolg aan te tonen is een correct opgezet experiment nodig. Als dat niet kan (hier onethisch), kijk je naar: de sterkte en consistentie van het verband, of het herhaaldelijk en in veranderende omstandigheden optreedt, of hogere dosissen een sterkere respons geven, of de oorzaak voorafgaat aan het gevolg en of de oorzaak plausibel is. Hier faalt vooral de plausibiliteit, en het verband verdwijnt wellicht als je controleert voor temperatuur.", "sleutel": ["Correlatie impliceert geen causaliteit (1 pt)", "Noemt een plausibele derde/verborgen variabele (temperatuur, seizoen) en legt uit hoe die beide beïnvloedt (1 pt)", "Experiment als manier om causaliteit aan te tonen + minstens twee criteria als experiment onmogelijk is (1 pt)"], "punten": 3}, {"type": "open", "onderwerp": "Determinatiecoëfficiënt r²", "vraag": "Leg uit waarom $r^2$ een ‘proportionele reductie van de fout’ is. Gebruik daarbij de kwadratensom van de fouten zonder en met kennis van x, en leg uit waarom $\\bar{y}$ en $\\hat{y}$ de beste schatters zijn in die twee situaties. Vergelijk kort met λ.", "modelantwoord": "Zonder kennis van x is $\\bar{y}$ de beste schatter voor elke $y_i$; de totale fout is dan $\\Sigma(y_i - \\bar{y})^2$. Met kennis van x gebruik je de regressierechte $\\hat{y} = b_0 + b_1x$; de resterende fout is $\\Sigma(y_i - \\hat{y}_i)^2$. $r^2 = \\dfrac{\\Sigma(y_i-\\bar{y})^2 - \\Sigma(y_i-\\hat{y}_i)^2}{\\Sigma(y_i-\\bar{y})^2}$: het deel van de oorspronkelijke fout dat verdwijnt doordat je x kent, oftewel de proportie verklaarde variantie. λ volgt dezelfde logica (proportionele reductie in voorspellingsfouten), maar dan voor nominale/dichotome variabelen, waarbij je fouten telt in plaats van gekwadrateerde afwijkingen. λ is bovendien niet altijd symmetrisch.", "sleutel": ["Juiste rol van ȳ (zonder x) en ŷ (met x) en de twee kwadratensommen (1 pt)", "Formule of correcte omschrijving van r² als (fout zonder − fout met) / fout zonder = proportie verklaarde variantie (1 pt)", "Vergelijking met λ: zelfde PRE-logica, maar voor nominale variabelen en aantallen fouten; niet symmetrisch (1 pt)"], "punten": 3}, {"type": "open", "onderwerp": "Significantie vs relevantie", "vraag": "Een onderzoeker vindt bij N = 5000 een correlatie r = 0,05 tussen schermtijd en slaapkwaliteit, met t ≈ 3,5. In het persbericht staat: “Schermtijd heeft een belangrijk effect op slaap.” Beoordeel deze uitspraak.", "modelantwoord": "De t-waarde (≈ 3,5 > 2) toont dat het verband statistisch significant is: waarschijnlijk niet toevallig ontstaan in de steekproef. Maar $r^2 = 0{,}0025$: slechts 0,25% van de variantie in slaapkwaliteit wordt verklaard door schermtijd. Het verband is dus erg zwak en theoretisch nauwelijks relevant. De significantie komt vooral door de zeer grote N (t stijgt met $\\sqrt{N-2}$). Daarnaast bewijst een correlatie geen oorzakelijk effect (mogelijk derde variabelen, richting onbekend). Het woord ‘belangrijk effect’ is dus misleidend.", "sleutel": ["Erkent dat het verband statistisch significant is (t > 2) (1 pt)", "Berekent of benoemt r² ≈ 0,25% en besluit: niet theoretisch relevant; legt rol van grote N uit (1 pt)", "Merkt op dat ‘effect’ een oorzakelijke claim is die een correlatie niet ondersteunt (1 pt)"], "punten": 3}], "created": 1797788400000, "duur": 120, "gokcorrectie": true}], "cards": [{"id": "sc0", "onderwerp": "", "voor": "Verklaarde variabele", "achter": "Variabele die de uitkomst van een studie meet (Y-as).", "box": 0, "due": 0}, {"id": "sc1", "onderwerp": "", "voor": "Verklarende variabele", "achter": "Variabele die veranderingen in de verklaarde variabele verklaart of veroorzaakt (X-as).", "box": 0, "due": 0}, {"id": "sc2", "onderwerp": "", "voor": "Analytisch vs stochastisch verband", "achter": "Analytisch: kennis van X laat toe Y perfect te voorspellen. Stochastisch: Y kan slechts min of meer correct geschat worden.", "box": 0, "due": 0}, {"id": "sc3", "onderwerp": "", "voor": "Monotoon verband", "achter": "Twee variabelen veranderen steeds in dezelfde richting, maar niet noodzakelijk volgens een rechte lijn.", "box": 0, "due": 0}, {"id": "sc4", "onderwerp": "", "voor": "Drie aspecten bij het beschrijven van een spreidingsdiagram", "achter": "Richting, vorm en sterkte van het verband (+ grootte van het effect) en uitschieters.", "box": 0, "due": 0}, {"id": "sc5", "onderwerp": "", "voor": "Welke associatiemaat bij welke variabelen?", "achter": "2 dichotome → λ (of Q, φ)\n1 continue + 1 dichotome → t-toets\n2 continue → Pearson r\n2 ordinale → τ, γ, Spearman $r_s$", "box": 0, "due": 0}, {"id": "sc6", "onderwerp": "", "voor": "Lambda (λ)", "achter": "Proportionele vermindering in voorspellingsfouten: (fouten zonder − fouten met kennis 2de variabele) / fouten zonder. Tussen 0 en 1, niet altijd symmetrisch.", "box": 0, "due": 0}, {"id": "sc7", "onderwerp": "", "voor": "Determinatiecoëfficiënt $r^2$", "achter": "Proportie van de variantie in y die verklaard wordt door x: $\\dfrac{\\Sigma(y_i-\\bar{y})^2 - \\Sigma(y_i-\\hat{y})^2}{\\Sigma(y_i-\\bar{y})^2}$", "box": 0, "due": 0}, {"id": "sc8", "onderwerp": "", "voor": "Pearson r: formule", "achter": "$r = \\dfrac{s_{xy}}{s_x s_y}$ of $r = \\dfrac{\\Sigma z_x z_y}{N}$", "box": 0, "due": 0}, {"id": "sc9", "onderwerp": "", "voor": "Kenmerken van r", "achter": "Tussen −1 en 1; eenheidsloos; onveranderd bij lineaire transformatie; geen onderscheid verklarend/verklaard; gevoelig voor uitschieters; meet enkel lineaire verbanden.", "box": 0, "due": 0}, {"id": "sc10", "onderwerp": "", "voor": "Covariantie $s_{xy}$", "achter": "$\\dfrac{\\Sigma(x_i-\\bar{x})(y_i-\\bar{y})}{N}$. Positief: samen stijgen; negatief: tegengesteld; 0: geen lineaire samenhang. Afhankelijk van eenheden.", "box": 0, "due": 0}, {"id": "sc11", "onderwerp": "", "voor": "t-waarde uit r", "achter": "$t = \\dfrac{r\\sqrt{N-2}}{\\sqrt{1-r^2}}$ met df = N − 2. Vuistregel: t ≥ 2 ≈ significant op 5% (grote N, tweezijdig).", "box": 0, "due": 0}, {"id": "sc12", "onderwerp": "", "voor": "Minimale N voor t ≥ 2", "achter": "$N \\geq 4\\cdot\\dfrac{1-r^2}{r^2} + 2$", "box": 0, "due": 0}, {"id": "sc13", "onderwerp": "", "voor": "Statistisch significant vs theoretisch relevant", "achter": "Significant: verband waarschijnlijk niet toevallig. Relevant: inhoudelijk sterk/belangrijk genoeg. Bij grote N kan een heel zwak verband significant zijn.", "box": 0, "due": 0}, {"id": "sc14", "onderwerp": "", "voor": "t-verdeling en vrijheidsgraden", "achter": "Hoe kleiner df, hoe breder de verdeling en dikker de staarten. Hoe groter df, hoe meer ze op N(0,1) lijkt.", "box": 0, "due": 0}, {"id": "sc15", "onderwerp": "", "voor": "Regressierechte", "achter": "$\\hat{y} = b_0 + b_1x$ met $b_1 = r\\dfrac{s_y}{s_x}$ en $b_0 = \\bar{y} - b_1\\bar{x}$. Gaat altijd door $(\\bar{x},\\bar{y})$.", "box": 0, "due": 0}, {"id": "sc16", "onderwerp": "", "voor": "Residu", "achter": "$e_i = y_i - \\hat{y}_i$: werkelijke min voorspelde waarde. Kleinste kwadraten minimaliseert $\\Sigma e_i^2$.", "box": 0, "due": 0}, {"id": "sc17", "onderwerp": "", "voor": "Regressie in z-scores", "achter": "$z_{\\hat{y}} = r\\,z_x$: 1 SD verandering in x gaat samen met r SD verandering in y.", "box": 0, "due": 0}, {"id": "sc18", "onderwerp": "", "voor": "Residuendiagram", "achter": "Residuen tegen de verklarende variabele. Moeten random rond 0 liggen; patronen wijzen op een niet-lineair verband.", "box": 0, "due": 0}, {"id": "sc19", "onderwerp": "", "voor": "Extrapolatie", "achter": "Voorspellen voor x-waarden buiten het bereik van de waarnemingen: vaak onnauwkeurig of onlogisch.", "box": 0, "due": 0}, {"id": "sc20", "onderwerp": "", "voor": "Invloed van uitschieters", "achter": "Uitschieters in y-richting: grote residuen. Uitschieters in x-richting: grote invloed op de regressierechte.", "box": 0, "due": 0}, {"id": "sc21", "onderwerp": "", "voor": "Paradox van Simpson", "achter": "Een verband binnen subgroepen kan verdwijnen of omkeren als je de groepen samenneemt, door een genegeerde derde variabele.", "box": 0, "due": 0}, {"id": "sc22", "onderwerp": "", "voor": "Criteria voor causaliteit zonder experiment", "achter": "Sterkte, consistentie, herhaaldelijk optreden, in veranderende omstandigheden, dosis-respons, oorzaak gaat vooraf, plausibiliteit.", "box": 0, "due": 0}, {"id": "sc23", "onderwerp": "", "voor": "Marginale vs voorwaardelijke verdeling", "achter": "Marginaal: verdeling van één variabele (rij- of kolomtotalen). Voorwaardelijk: verdeling van een variabele binnen een specifieke waarde van de andere.", "box": 0, "due": 0}, {"id": "sc24", "onderwerp": "", "voor": "Yules Q", "achter": "$Q = \\dfrac{ad - bc}{ad + bc}$, tussen −1 en 1. Voor twee dichotome variabelen.", "box": 0, "due": 0}, {"id": "sc25", "onderwerp": "", "voor": "Verwachte celfrequentie", "achter": "$E = \\dfrac{\\text{rijtotaal}\\times\\text{kolomtotaal}}{N}$", "box": 0, "due": 0}, {"id": "sc26", "onderwerp": "", "voor": "Chi-kwadraat", "achter": "$\\chi^2 = \\Sigma\\dfrac{(O-E)^2}{E}$. 0 bij statistische onafhankelijkheid, > 0 bij afhankelijkheid.", "box": 0, "due": 0}, {"id": "sc27", "onderwerp": "", "voor": "Phi (φ)", "achter": "$\\varphi = \\sqrt{\\chi^2/N}$; in 2×2: $\\dfrac{ad-bc}{\\sqrt{(a+b)(c+d)(a+c)(b+d)}}$. Niet genormeerd: $\\varphi^2_{max} = L-1$.", "box": 0, "due": 0}, {"id": "sc28", "onderwerp": "", "voor": "Contingentiecoëfficiënt C", "achter": "$C = \\sqrt{\\dfrac{\\chi^2}{\\chi^2+N}} = \\sqrt{\\dfrac{\\varphi^2}{\\varphi^2+1}}$, altijd < 1. In 2×2: $C_{max}\\approx 0{,}707$.", "box": 0, "due": 0}, {"id": "sc29", "onderwerp": "", "voor": "Kendalls τ vs Goodmans γ", "achter": "Beide voor ordinale variabelen. τ houdt paren met knopen mee, γ laat ze weg. Zonder knopen τ = γ; met knopen |γ| ≥ |τ|.", "box": 0, "due": 0}, {"id": "sc30", "onderwerp": "", "voor": "Concordant / discordant paar", "achter": "Concordant: volgorde gelijk op beide variabelen. Discordant: volgorde tegengesteld. Aantal paren: $n(n-1)/2$.", "box": 0, "due": 0}, {"id": "sc31", "onderwerp": "", "voor": "Spearman $r_s$", "achter": "Pearson-correlatie op de rangnummers. $r_s = 1 - \\dfrac{6\\Sigma D_i^2}{n(n^2-1)}$ (weinig ex-aequo's).", "box": 0, "due": 0}], "results": [], "chat": [], "practiceLog": [], "created": 1797788400000}];
+</script>
+<script>
+"use strict";
+/* ======================= opslag ======================= */
+const STORE_KEY = "leerstofverwerker.v1";
+const MODEL_DEFAULT = "claude-opus-5-5";
+// Vaste Gemini-sleutel van de eigenaar. Deel dit bestand niet: wie het heeft, kan deze sleutel gebruiken.
+const BUILTIN_GEMINI_KEY = "AQ.Ab8RN6JfB6qmEmK7NNepxCTD4y8EcFSGGIJlnuXKdAvWmctX3Q";
+const GEMINI_DEFAULT_MODEL = "gemini-flash-latest";
+let S = load();
+if(BUILTIN_GEMINI_KEY && !S.geminiKey){ S.geminiKey = BUILTIN_GEMINI_KEY; if(!S.provider || S.provider==="manual") S.provider = "gemini"; if(!S.geminiModel) S.geminiModel = GEMINI_DEFAULT_MODEL; }
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(STORE_KEY)); if(s && s.subjects) return s; }catch(e){}
+  return {apiKey:"", model:MODEL_DEFAULT, subjects:{}, order:[]};
+}
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
+  catch(e){ toast("Opslaan mislukt: de browseropslag is vol. Exporteer en verwijder een vak."); }
+}
+const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+const $ = (sel, el=document) => el.querySelector(sel);
+const $$ = (sel, el=document) => [...el.querySelectorAll(sel)];
+function esc(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function toast(msg, ms=3200){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), ms); }
+function fmtDate(ts){ return new Date(ts).toLocaleString("nl-BE",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}); }
+function math(el){ try{ if(window.renderMathInElement) renderMathInElement(el,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false},{left:"\\(",right:"\\)",display:false}],throwOnError:false}); }catch(e){} }
+
+/* ======================= AI-laag ======================= */
+// Met API-sleutel: rechtstreeks naar de Claude API. Zonder sleutel: kopieer/plak via claude.ai.
+function provider(){
+  if(S.provider==="gemini" && S.geminiKey) return "gemini";
+  if(S.provider==="claude" && S.apiKey) return "claude";
+  if(!S.provider){ if(S.geminiKey) return "gemini"; if(S.apiKey) return "claude"; }
+  return "manual";
+}
+async function askClaude({system, prompt, maxTokens=16000, expectJSON=false, title="Claude"}){
+  if(provider()!=="manual") return await callApi(system, [{role:"user", content:prompt}], maxTokens, expectJSON);
+  return await manualRound(system, prompt, expectJSON, title);
+}
+async function callApi(system, messages, maxTokens, expectJSON=false){
+  return provider()==="gemini" ? await callGemini(system, messages, maxTokens, expectJSON) : await callClaudeApi(system, messages, maxTokens);
+}
+/* ---- Gemini (Google AI Studio, gratis niveau) ---- */
+const GEM_BASE = "https://generativelanguage.googleapis.com/v1beta";
+async function listGeminiModels(key){
+  const res = await fetch(`${GEM_BASE}/models?pageSize=200`, {headers:{"x-goog-api-key":key}});
+  if(!res.ok){ const t=await res.text(); throw new Error(res.status===400||res.status===403 ? "Deze Gemini-sleutel werkt niet. Controleer of je ze volledig gekopieerd hebt." : `Gemini-fout ${res.status}: ${t.slice(0,200)}`); }
+  const d = await res.json();
+  return (d.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes("generateContent") && /gemini/i.test(m.name) && !/image|tts|audio|live|embed|robotics|computer|native|transcribe|banana|omni|antigravity|research|customtools/i.test(m.name))
+    .map(m=>({id:m.name.replace(/^models\//,""), label:m.displayName||m.name}));
+}
+function pickGeminiModel(models){
+  if(models.some(m=>m.id===GEMINI_DEFAULT_MODEL)) return GEMINI_DEFAULT_MODEL;
+  const score = id => { const v=parseFloat((id.match(/gemini-(\d+(?:\.\d+)?)/)||[])[1]||0);
+    return v*100 + (/flash/.test(id)?20:-1000) + (/lite/.test(id)?-10:0) + (/pro/.test(id)?-30:0) + (/preview|exp/.test(id)?-1:0) + (/latest/.test(id)?2:0); };
+  return models.slice().sort((a,b)=>score(b.id)-score(a.id))[0]?.id || "";
+}
+async function callGemini(system, messages, maxTokens, expectJSON){
+  if(!S.geminiModel){ const ms = await listGeminiModels(S.geminiKey); S.geminiModel = pickGeminiModel(ms); save(); if(!S.geminiModel) throw new Error("Geen bruikbaar Gemini-model gevonden voor deze sleutel."); }
+  const body = {
+    systemInstruction:{parts:[{text:system}]},
+    contents: messages.map(m=>({role: m.role==="assistant"?"model":"user", parts:[{text:m.content}]})),
+    generationConfig:{maxOutputTokens: Math.max(maxTokens, 32768), temperature:0.7, ...(expectJSON?{responseMimeType:"application/json"}:{})}
+  };
+  const send = model => fetch(`${GEM_BASE}/models/${encodeURIComponent(model)}:generateContent`, {method:"POST", headers:{"content-type":"application/json","x-goog-api-key":S.geminiKey}, body:JSON.stringify(body)});
+  let res = await send(S.geminiModel);
+  // overbelast: even wachten en opnieuw, daarna uitwijken naar het lichtere model
+  if(res.status===503 || res.status===500){ await new Promise(r=>setTimeout(r,4000)); res = await send(S.geminiModel); }
+  if((res.status===503 || res.status===500 || res.status===429) && S.geminiModel!=="gemini-flash-lite-latest"){ res = await send("gemini-flash-lite-latest"); if(res.ok) toast("Gemini was druk; dit antwoord kwam van het lichtere Flash-Lite-model."); }
+  if(!res.ok){ const t = await res.text();
+    if(res.status===429) throw new Error("Je gratis Gemini-limiet is even bereikt. Wacht een minuut (of tot morgen bij de daglimiet) of kies een ander model bij Instellingen.");
+    if(res.status===404) { S.geminiModel=""; save(); throw new Error("Dit Gemini-model bestaat niet meer. Probeer opnieuw: de app kiest nu automatisch een ander model."); }
+    if(res.status===503) throw new Error("Gemini is even overbelast. Probeer het over een minuutje opnieuw.");
+    throw new Error(`Gemini-fout ${res.status}: ${t.slice(0,300)}`); }
+  const d = await res.json();
+  if(d.promptFeedback?.blockReason) throw new Error("Gemini weigerde dit verzoek ("+d.promptFeedback.blockReason+").");
+  const c = d.candidates?.[0];
+  const text = (c?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||"").join("");
+  if(c?.finishReason==="MAX_TOKENS") toast("Let op: het antwoord werd afgekapt. Kies eventueel minder vragen.");
+  if(!text) throw new Error("Gemini gaf een leeg antwoord ("+(c?.finishReason||"onbekend")+"). Probeer opnieuw.");
+  return text;
+}
+/* ---- Claude API ---- */
+async function callClaudeApi(system, messages, maxTokens){
+  const body = {model: S.model || MODEL_DEFAULT, max_tokens: maxTokens, system, messages,
+    output_config:{effort:"medium"}, fallbacks:"default"};
+  const headers = {"content-type":"application/json","x-api-key":S.apiKey,"anthropic-version":"2026-10-21",
+    "anthropic-dangerous-direct-browser-access":"true","anthropic-beta":"server-side-fallback-2026-07-01"};
+  let res = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers,body:JSON.stringify(body)});
+  if(res.status===400){
+    // val terug zonder de fallback-optie als je account die niet kent
+    const txt = await res.text();
+    if(/fallback/i.test(txt)){ delete body.fallbacks; delete headers["anthropic-beta"];
+      res = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers,body:JSON.stringify(body)}); }
+    else throw new Error("API-fout 400: "+txt.slice(0,300));
+  }
+  if(!res.ok){ const t = await res.text(); throw new Error(`API-fout ${res.status}: ${t.slice(0,300)}`); }
+  const data = await res.json();
+  if(data.stop_reason==="refusal") throw new Error("Claude weigerde dit verzoek. Probeer het opnieuw of pas de samenvatting aan.");
+  const text = (data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("");
+  if(data.stop_reason==="max_tokens") toast("Let op: het antwoord werd afgekapt. Kies eventueel minder vragen.");
+  return text;
+}
+function manualRound(system, prompt, expectJSON, title){
+  return new Promise((resolve, reject)=>{
+    const full = system + "\n\n---\n\n" + prompt;
+    const m = openModal(`
+      <h2>${esc(title)} via claude.ai</h2>
+      <p class="muted">Je hebt geen AI-sleutel ingesteld (een gratis Gemini-sleutel kan bij Instellingen). Geen probleem: kopieer de opdracht, plak ze in een nieuw gesprek op claude.ai en plak het antwoord hieronder terug.${expectJSON?" Het antwoord is een blok JSON-code: kopieer het volledig.":""}</p>
+      <div class="row"><button class="blue" id="mCopy">1. Kopieer opdracht</button>
+      <a href="https://claude.ai/new" target="_blank" rel="noopener"><button>2. Open claude.ai ↗</button></a></div>
+      <label>3. Plak hier het antwoord van Claude</label>
+      <textarea id="mPaste" style="min-height:200px" placeholder="Plak hier..."></textarea>
+      <div class="row" style="margin-top:12px;justify-content:flex-end"><button id="mCancel">Annuleren</button><button class="primary" id="mOk">Verwerken</button></div>`);
+    $("#mCopy",m).onclick = async ()=>{ try{ await navigator.clipboard.writeText(full); toast("Opdracht gekopieerd"); }catch(e){ $("#mPaste",m).value = full; toast("Kopiëren lukte niet; de opdracht staat in het vak. Selecteer en kopieer ze zelf."); } };
+    $("#mCancel",m).onclick = ()=>{ closeModal(); reject(new Error("Geannuleerd")); };
+    $("#mOk",m).onclick = ()=>{ const v=$("#mPaste",m).value.trim(); if(!v) return toast("Plak eerst het antwoord."); closeModal(); resolve(v); };
+  });
+}
+function parseJSON(text){
+  let t = text.trim();
+  const fence = t.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if(fence) t = fence[1].trim();
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if(a<0||b<0) throw new Error("Geen JSON gevonden in het antwoord.");
+  t = t.slice(a,b+1);
+  try{ return JSON.parse(t); }
+  catch(e){ // veelvoorkomend: ongeëscapete backslashes in LaTeX
+    try{ return JSON.parse(t.replace(/\\(?!["\\/bfnrtu])/g,"\\\\")); }catch(e2){ throw new Error("Het antwoord is geen geldige JSON: "+e.message); }
+  }
+}
+
+/* ======================= prompts ======================= */
+const SYS_EXAM = `Je bent een ervaren examinator aan de Vrije Universiteit Brussel (VUB). Je stelt proefexamens op die qua niveau, vraagstelling en opbouw lijken op echte VUB-examens in de bachelor: meerkeuzevragen met vier opties (er geldt standaard gokcorrectie, dus afleiders moeten plausibel zijn en typische denkfouten weerspiegelen), toepassings- en rekenvragen, en open inzichtsvragen. Je baseert je uitsluitend op de aangeleverde samenvatting: vraag niets wat er niet in staat. Schrijf in correct Nederlands (Belgisch taalgebruik mag). Gebruik voor formules LaTeX tussen $...$. Antwoord ALLEEN met geldige JSON, zonder tekst ervoor of erna.`;
+
+function examPrompt(subj, cfg){
+  return `VAK: ${subj.name}
+OPDRACHT: Maak een ${cfg.practice?"oefenreeks":"volledig proefexamen"}${cfg.topic?` over het onderwerp "${cfg.topic}"`:""}.
+- ${cfg.mc} meerkeuzevragen (type "mc", 4 opties, precies één juist antwoord)
+- ${cfg.num} reken-/toepassingsvragen met een numeriek eindantwoord (type "num"); geef de nodige gegevens in de vraag en een tolerantie voor afronding
+- ${cfg.open} open vragen (type "open") die inzicht, uitleg of interpretatie vragen, elk met een modelantwoord en verbetersleutel
+Moeilijkheid: ${cfg.level}. Spreid de vragen over alle hoofdstukken/onderwerpen van de samenvatting${cfg.topic?" (binnen het gekozen onderwerp)":""}. Varieer tussen kennis, begrip en toepassing. Zet de juiste optie bij meerkeuze niet steeds op dezelfde plaats.
+
+JSON-formaat:
+{
+ "titel": "korte titel",
+ "onderwerpen": ["onderwerp 1", "..."],
+ "vragen": [
+  {"type":"mc","onderwerp":"...","vraag":"...","opties":["A","B","C","D"],"juist":0,"uitleg":"waarom juist en waarom de andere fout zijn","punten":1},
+  {"type":"num","onderwerp":"...","vraag":"...","antwoord":12.5,"tolerantie":0.05,"eenheid":"","uitwerking":"stap voor stap","punten":2},
+  {"type":"open","onderwerp":"...","vraag":"...","modelantwoord":"...","sleutel":["element dat erin moet (1pt)","..."],"punten":3}
+ ]
+}
+"juist" is de index (0-3) van het juiste antwoord.
+
+SAMENVATTING:
+"""
+${subj.summary}
+"""`;
+}
+const SYS_FLASH = `Je bent een studiecoach aan de VUB. Je haalt de kernbegrippen, definities, formules en belangrijke inzichten uit een samenvatting en zet ze om in flashcards. Gebruik LaTeX tussen $...$ voor formules. Antwoord ALLEEN met geldige JSON.`;
+function flashPrompt(subj, n){
+  return `VAK: ${subj.name}
+Maak ${n} flashcards die samen de belangrijkste leerstof dekken. Voorkant: een begrip, formule of korte vraag. Achterkant: een bondige, correcte uitleg (max. 3 zinnen) en waar nuttig een voorbeeld.
+JSON: {"kaarten":[{"onderwerp":"...","voor":"...","achter":"..."}]}
+
+SAMENVATTING:
+"""
+${subj.summary}
+"""`;
+}
+const SYS_GRADE = `Je bent een strikte maar faire VUB-examinator. Je verbetert open examenantwoorden met de verbetersleutel. Geef deelpunten waar verdiend. Antwoord ALLEEN met geldige JSON.`;
+function gradePrompt(items){
+  return `Verbeter deze antwoorden. Geef per vraag een score (mag halve punten) en korte feedback in het Nederlands: wat goed was, wat ontbrak.
+JSON: {"resultaten":[{"id":"...","score":1.5,"feedback":"..."}]}
+
+${items.map(it=>`### id: ${it.id}
+VRAAG (${it.punten} punten): ${it.vraag}
+MODELANTWOORD: ${it.modelantwoord}
+SLEUTEL: ${(it.sleutel||[]).join(" | ")}
+ANTWOORD STUDENT: ${it.antwoord || "(leeg)"}`).join("\n\n")}`;
+}
+const SYS_TUTOR = `Je bent een geduldige tutor die een VUB-student helpt studeren. Je legt uit in helder Nederlands, met voorbeelden, en blijft bij de leerstof uit de samenvatting. Als iets niet in de samenvatting staat, zeg je dat. Gebruik LaTeX tussen $...$ voor formules.`;
+
+/* ======================= routering ======================= */
+let route = {view:"home"};
+let examTimer = null;
+function go(r){ route = r; if(examTimer && r.view!=="take"){ clearInterval(examTimer); examTimer=null; } render(); window.scrollTo(0,0); }
+$("#homeLink").onclick = ()=>go({view:"home"});
+$("#btnSettings").onclick = openSettings;
+
+function render(){
+  const app = $("#app");
+  if(route.view==="home") app.innerHTML = viewHome();
+  else if(route.view==="subject") app.innerHTML = viewSubject();
+  else if(route.view==="take") app.innerHTML = viewTake();
+  else if(route.view==="review") app.innerHTML = viewReview();
+  bind();
+  math(app);
+}
+function subj(){ return S.subjects[route.id]; }
+
+/* ======================= home ======================= */
+function viewHome(){
+  const list = S.order.map(id=>S.subjects[id]).filter(Boolean);
+  return `
+  <div class="card" style="background:linear-gradient(120deg,#0b2e6b,#1d4fa3);color:#fff;border:none">
+    <h2 style="margin:0 0 6px">Bereid je examens voor</h2>
+    <div style="opacity:.9">Lever per vak je samenvatting aan. Leerstofverwerker maakt er proefexamens in VUB-stijl, flashcards en oefenreeksen van, verbetert je antwoorden en toont waar je nog moet bijwerken.</div>
+    ${provider()!=="manual"?"":`<div class="hint" style="margin-top:12px;color:var(--ink)">Nog geen AI-sleutel ingesteld: de app werkt dan via kopiëren en plakken in claude.ai. Bij <b>Instellingen</b> kan je een <b>gratis Gemini-sleutel</b> instellen, dan doet de app alles zelf.</div>`}
+  </div>
+  <div class="row" style="justify-content:space-between;margin-bottom:10px">
+    <h2 style="margin:0">Mijn vakken</h2>
+    <div class="row"><button id="btnImport">Vak importeren</button><button class="primary" id="btnNew">+ Nieuw vak</button></div>
+  </div>
+  ${list.length?`<div class="grid">${list.map(s=>{
+    const last = s.results?.[s.results.length-1];
+    return `<div class="card subj" data-open="${s.id}">
+      <h3>${esc(s.name)}</h3>
+      <div class="muted">${(s.summary||"").length.toLocaleString("nl-BE")} tekens samenvatting</div>
+      <div style="margin-top:8px"><span class="pill">${s.exams.length} examen(s)</span><span class="pill">${s.cards.length} flashcards</span></div>
+      ${last?`<div class="muted" style="margin-top:8px">Laatste score: <b>${last.score20.toFixed(1)}/20</b></div>`:""}
+    </div>`;}).join("")}</div>`:
+  `<div class="card muted">Nog geen vakken. Klik op <b>+ Nieuw vak</b> om je eerste samenvatting toe te voegen.</div>`}
+  <input type="file" id="importFile" accept=".json" hidden>`;
+}
+
+/* ======================= vak ======================= */
+function viewSubject(){
+  const s = subj(); if(!s) return (route={view:"home"}, viewHome());
+  const tab = route.tab || (s.summary ? "exam" : "sum");
+  const tabs = [["sum","Samenvatting"],["exam","Proefexamen"],["flash","Flashcards"],["practice","Oefenen"],["tutor","Vraag het"],["results","Resultaten"]];
+  return `
+  <div class="row" style="justify-content:space-between">
+    <div><a href="#" id="back" class="muted">← Alle vakken</a><h2 style="margin:4px 0 0">${esc(s.name)}</h2></div>
+    <div class="row"><button class="small" id="btnExport">Exporteren</button><button class="small" id="btnRename">Naam wijzigen</button><button class="small" id="btnDelete">Verwijderen</button></div>
+  </div>
+  <div class="tabs">${tabs.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?"on":""}">${l}</button>`).join("")}</div>
+  <div id="tabBody">${({sum:tabSum,exam:tabExam,flash:tabFlash,practice:tabPractice,tutor:tabTutor,results:tabResults})[tab](s)}</div>`;
+}
+
+function tabSum(s){
+  return `<div class="card">
+    <h3 style="margin-top:0">Samenvatting</h3>
+    <p class="muted">Upload een bestand (PDF, Word, tekst of Markdown) of plak je tekst. Hoe vollediger de samenvatting, hoe beter de vragen.</p>
+    <div class="row"><input type="file" id="sumFile" accept=".pdf,.docx,.txt,.md,.markdown,.csv" style="width:auto"><span id="sumStatus" class="muted"></span></div>
+    <label>Tekst van de samenvatting</label>
+    <textarea id="sumText" style="min-height:320px">${esc(s.summary||"")}</textarea>
+    <div class="row" style="margin-top:10px;justify-content:space-between"><span class="muted" id="sumCount">${(s.summary||"").length.toLocaleString("nl-BE")} tekens</span><button class="primary" id="sumSave">Opslaan</button></div>
+  </div>`;
+}
+
+function tabExam(s){
+  if(!s.summary) return `<div class="card muted">Voeg eerst een samenvatting toe bij het tabblad <b>Samenvatting</b>.</div>`;
+  const inprog = s.attempt;
+  return `
+  ${inprog?`<div class="card" style="border-color:var(--orange)"><b>Je hebt een examen in uitvoering.</b> <button class="primary small" id="resume">Verdergaan</button> <button class="small" id="dropAttempt">Stopzetten</button></div>`:""}
+  <div class="card">
+    <h3 style="margin-top:0">Nieuw proefexamen opstellen</h3>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">
+      <div><label>Meerkeuzevragen</label><input type="number" id="cMc" min="0" max="40" value="15"></div>
+      <div><label>Rekenvragen</label><input type="number" id="cNum" min="0" max="15" value="4"></div>
+      <div><label>Open vragen</label><input type="number" id="cOpen" min="0" max="10" value="3"></div>
+      <div><label>Duur (minuten)</label><input type="number" id="cDur" min="0" max="300" value="120"></div>
+      <div><label>Niveau</label><select id="cLevel"><option>gemiddeld (zoals het echte examen)</option><option>pittig (moeilijker dan gemiddeld)</option><option>basis (eerst de basis inoefenen)</option></select></div>
+      <div><label>Gokcorrectie meerkeuze</label><select id="cGuess"><option value="1">Ja: fout = −1/3</option><option value="0">Nee</option></select></div>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="primary" id="genExam">Proefexamen genereren</button><span id="genStatus" class="muted"></span></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Mijn proefexamens</h3>
+    ${s.exams.length?`<table><tr><th>Examen</th><th>Vragen</th><th>Gemaakt</th><th>Beste score</th><th></th></tr>
+    ${s.exams.slice().reverse().map(e=>{ const rs=s.results.filter(r=>r.examId===e.id); const best=rs.length?Math.max(...rs.map(r=>r.score20)):null;
+      return `<tr><td>${esc(e.titel)}</td><td>${e.vragen.length}</td><td>${fmtDate(e.created)}</td><td>${best===null?"–":best.toFixed(1)+"/20"}</td>
+      <td style="text-align:right;white-space:nowrap"><button class="primary small" data-start="${e.id}">Start</button> <button class="small" data-print="${e.id}">Afdrukken</button> <button class="small" data-delexam="${e.id}">✕</button></td></tr>`;}).join("")}</table>`
+    :`<div class="muted">Nog geen proefexamens.</div>`}
+  </div>`;
+}
+
+/* ---------- examen afleggen ---------- */
+function startExam(s, examId){
+  const e = s.exams.find(x=>x.id===examId);
+  s.attempt = {id:uid(), examId, start:Date.now(), answers:{}, duration:e.duur, guess:e.gokcorrectie};
+  save(); go({view:"take", id:s.id});
+}
+function viewTake(){
+  const s = subj(); const a = s.attempt; if(!a) return (route={view:"subject",id:s.id}, viewSubject());
+  const e = s.exams.find(x=>x.id===a.examId);
+  return `
+  <div class="examtop">
+    <div><b>${esc(e.titel)}</b><div class="muted">${e.vragen.length} vragen · ${a.guess?"gokcorrectie aan":"geen gokcorrectie"}</div></div>
+    <div style="flex:1"></div>
+    <div class="timer" id="timer">${a.duration?"":"∞"}</div>
+    <button class="primary" id="submitExam">Indienen</button>
+  </div>
+  <div class="nav noprint" style="margin-bottom:14px">${e.vragen.map((q,i)=>`<button data-jump="${i}" class="${a.answers[i]!==undefined&&a.answers[i]!==""?"done":""}">${i+1}</button>`).join("")}</div>
+  ${e.vragen.map((q,i)=>qTake(q,i,a)).join("")}
+  <div class="row" style="justify-content:flex-end"><button class="primary" id="submitExam2">Examen indienen</button></div>`;
+}
+function qTake(q,i,a){
+  const v = a.answers[i];
+  let body = "";
+  if(q.type==="mc") body = q.opties.map((o,k)=>`<label class="opt ${v===k?"sel":""}"><input type="radio" name="q${i}" value="${k}" ${v===k?"checked":""}><span>${"ABCD"[k]}. ${esc(o)}</span></label>`).join("")
+     + (a.guess?`<label class="opt ${v===-1?"sel":""}"><input type="radio" name="q${i}" value="-1" ${v===-1?"checked":""}><span class="muted">Blanco laten (0 punten)</span></label>`:"");
+  else if(q.type==="num") body = `<div class="row"><input data-num="${i}" type="text" inputmode="decimal" placeholder="Jouw antwoord" value="${esc(v??"")}" style="max-width:220px"><span class="muted">${esc(q.eenheid||"")}</span></div><div class="muted" style="font-size:13px;margin-top:4px">Komma of punt mag.</div>`;
+  else body = `<textarea data-open="${i}" placeholder="Jouw antwoord">${esc(v??"")}</textarea>`;
+  return `<div class="q" id="q${i}"><div class="qh"><div><span class="pill">Vraag ${i+1}</span><span class="pill o">${q.type==="mc"?"meerkeuze":q.type==="num"?"berekening":"open vraag"}</span><span class="muted">${esc(q.onderwerp||"")}</span></div><span class="muted">${q.punten} pt</span></div>
+  <div class="qt">${esc(q.vraag)}</div><div style="margin-top:10px">${body}</div></div>`;
+}
+function tickTimer(){
+  const s = subj(); const a = s?.attempt; const el = $("#timer"); if(!a||!el) return;
+  if(!a.duration){ el.textContent = "∞"; return; }
+  const left = Math.max(0, a.start + a.duration*60000 - Date.now());
+  const m = Math.floor(left/60000), sec = Math.floor(left%60000/1000);
+  el.textContent = `${m}:${String(sec).padStart(2,"0")}`;
+  el.classList.toggle("low", left<5*60000);
+  if(left<=0){ clearInterval(examTimer); examTimer=null; toast("De tijd is om. Je examen wordt ingediend."); submitExam(); }
+}
+
+/* ---------- verbeteren ---------- */
+function parseNum(v){ if(v===undefined||v===null||String(v).trim()==="") return NaN; return parseFloat(String(v).replace(/\s/g,"").replace(",",".")); }
+function numCorrect(q, v){
+  const x = parseNum(v); if(isNaN(x)) return false;
+  const ans = Number(q.antwoord); const tol = Math.abs(Number(q.tolerantie) || Math.max(Math.abs(ans)*0.01, 0.005));
+  return Math.abs(x-ans) <= tol + 1e-12;
+}
+function submitExam(){
+  const s = subj(); const a = s.attempt; const e = s.exams.find(x=>x.id===a.examId);
+  const r = {id:a.id, examId:e.id, date:Date.now(), seconds:Math.round((Date.now()-a.start)/1000), guess:a.guess, answers:a.answers, marks:{}, feedback:{}, pending:[]};
+  e.vragen.forEach((q,i)=>{
+    const v = a.answers[i];
+    if(q.type==="mc"){ if(v===undefined||v===-1) r.marks[i]=0; else if(v===q.juist) r.marks[i]=q.punten; else r.marks[i]= a.guess ? -q.punten/3 : 0; }
+    else if(q.type==="num"){ r.marks[i] = numCorrect(q,v) ? q.punten : 0; }
+    else { if(!v||!String(v).trim()){ r.marks[i]=0; r.feedback[i]="Geen antwoord."; } else r.pending.push(i); }
+  });
+  computeScore(r, e);
+  s.results.push(r); delete s.attempt; save();
+  go({view:"review", id:s.id, resultId:r.id});
+}
+function computeScore(r, e){
+  const max = e.vragen.reduce((t,q)=>t+Number(q.punten||0),0);
+  const got = Object.values(r.marks).reduce((t,m)=>t+m,0);
+  r.max = max; r.raw = got; r.score20 = Math.max(0, got/max*20);
+  r.byTopic = {};
+  e.vragen.forEach((q,i)=>{ const t=q.onderwerp||"Overig"; r.byTopic[t] ??= {got:0,max:0}; r.byTopic[t].max+=Number(q.punten); r.byTopic[t].got+= (r.marks[i]??0); });
+}
+function viewReview(){
+  const s = subj(); const r = s.results.find(x=>x.id===route.resultId); const e = s.exams.find(x=>x.id===r.examId);
+  const pend = r.pending.length;
+  const topics = Object.entries(r.byTopic).map(([t,v])=>({t, pct: v.max? Math.max(0,v.got)/v.max : 0})).sort((a,b)=>a.pct-b.pct);
+  return `
+  <a href="#" id="backSubj" class="muted">← ${esc(s.name)}</a>
+  <div class="card" style="margin-top:8px">
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div><div class="muted">${esc(e.titel)} · ${fmtDate(r.date)} · ${Math.round(r.seconds/60)} min</div>
+      <div class="score">${r.score20.toFixed(1)}<span style="font-size:24px;color:var(--muted)">/20</span></div>
+      <div class="muted">${r.raw.toFixed(2).replace(/\.00$/,"")} van ${r.max} punten${pend?` · <b class="warn">${pend} open vraag/vragen nog te verbeteren</b>`:""}</div></div>
+      <div class="row noprint">
+        ${pend?`<button class="primary" id="gradeAI">Open vragen verbeteren met AI</button>`:""}
+        <button id="wrongToCards">Fouten als flashcards</button>
+        <button onclick="window.print()">Afdrukken</button>
+      </div>
+    </div>
+    ${pend?`<div class="hint" style="margin-top:12px">Open vragen tellen pas mee na verbetering. Laat de AI ze verbeteren of geef jezelf punten met het modelantwoord als leidraad.</div>`:""}
+  </div>
+  <div class="card"><h3 style="margin-top:0">Per onderwerp</h3>
+    ${topics.map(x=>`<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><span>${esc(x.t)}</span><span class="${x.pct<.5?"bad":x.pct<.7?"warn":"ok"}">${Math.round(x.pct*100)}%</span></div><div class="bar"><div style="width:${x.pct*100}%;background:${x.pct<.5?"var(--bad)":x.pct<.7?"#e0a000":"var(--ok)"}"></div></div></div>`).join("")}
+    ${topics.length&&topics[0].pct<.6?`<p class="muted">Werk eerst bij: <b>${esc(topics.filter(x=>x.pct<.6).map(x=>x.t).join(", "))}</b>. Gebruik daarvoor het tabblad <b>Oefenen</b>.</p>`:""}
+  </div>
+  ${e.vragen.map((q,i)=>qReview(q,i,r)).join("")}`;
+}
+function qReview(q,i,r){
+  const v = r.answers[i]; const m = r.marks[i]; const pending = r.pending.includes(i);
+  let body="", status="";
+  if(q.type==="mc"){
+    body = q.opties.map((o,k)=>`<div class="opt ${k===q.juist?"right":(v===k?"wrong":"")}"><span>${"ABCD"[k]}. ${esc(o)}${k===q.juist?" ✓":""}${v===k&&k!==q.juist?" (jouw keuze)":""}</span></div>`).join("");
+    status = v===undefined||v===-1 ? `<span class="muted">blanco</span>` : v===q.juist? `<span class="ok">juist</span>` : `<span class="bad">fout</span>`;
+    body += `<div class="expl">${esc(q.uitleg||"")}</div>`;
+  } else if(q.type==="num"){
+    const ok = m>0;
+    status = ok?`<span class="ok">juist</span>`:`<span class="bad">${v?"fout":"blanco"}</span>`;
+    body = `<div>Jouw antwoord: <b>${esc(v||"–")}</b> · Juist antwoord: <b>${esc(q.antwoord)} ${esc(q.eenheid||"")}</b></div><div class="expl"><b>Uitwerking</b>\n${esc(q.uitwerking||"")}</div>`;
+  } else {
+    status = pending?`<span class="warn">te verbeteren</span>`:`<span>${fmtPts(m)}/${q.punten}</span>`;
+    body = `<div class="muted">Jouw antwoord</div><div class="expl" style="border-color:#999">${esc(v||"(leeg)")}</div>
+      <div class="muted" style="margin-top:10px">Modelantwoord</div><div class="expl">${esc(q.modelantwoord||"")}</div>
+      ${q.sleutel?.length?`<div class="muted" style="margin-top:10px">Verbetersleutel</div><ul>${q.sleutel.map(k=>`<li>${esc(k)}</li>`).join("")}</ul>`:""}
+      ${r.feedback[i]?`<div class="expl" style="border-color:var(--orange)"><b>Feedback</b>\n${esc(r.feedback[i])}</div>`:""}
+      <div class="row noprint" style="margin-top:8px"><span class="muted">Punten:</span><input type="number" step="0.5" min="0" max="${q.punten}" data-self="${i}" value="${pending?"":m}" style="width:90px"><button class="small" data-selfok="${i}">Toekennen</button></div>`;
+  }
+  return `<div class="q"><div class="qh"><div><span class="pill">Vraag ${i+1}</span><span class="muted">${esc(q.onderwerp||"")}</span></div><div>${status} <span class="muted">(${fmtPts(m??0)}/${q.punten})</span></div></div>
+  <div class="qt">${esc(q.vraag)}</div><div style="margin-top:10px">${body}</div></div>`;
+}
+const fmtPts = x => (Math.round(x*100)/100).toString().replace(".",",");
+
+/* ---------- flashcards (Leitner) ---------- */
+function tabFlash(s){
+  if(!s.summary) return `<div class="card muted">Voeg eerst een samenvatting toe.</div>`;
+  const now = Date.now();
+  const due = s.cards.filter(c=>(c.due||0)<=now);
+  const mode = route.fmode || "study";
+  const boxes=[0,0,0,0,0]; s.cards.forEach(c=>boxes[Math.min(4,c.box||0)]++);
+  let main = "";
+  if(!s.cards.length) main = `<div class="muted">Nog geen flashcards.</div>`;
+  else if(mode==="list") main = `<table><tr><th>Voorkant</th><th>Achterkant</th><th>Doos</th><th></th></tr>${s.cards.map(c=>`<tr><td>${esc(c.voor)}</td><td>${esc(c.achter)}</td><td>${(c.box||0)+1}</td><td><button class="small" data-delcard="${c.id}">✕</button></td></tr>`).join("")}</table>`;
+  else if(!due.length) main = `<div class="muted">Alle kaarten zijn voorlopig gekend. Kom later terug, of <a href="#" id="studyAll">oefen ze toch allemaal</a>.</div>`;
+  else { const c = due[0];
+    main = `<div class="muted" style="margin-bottom:8px">${due.length} kaart(en) te herhalen · ${esc(c.onderwerp||"")}</div>
+    <div class="flash" id="flash" data-side="front">${esc(c.voor)}</div>
+    <div class="row" style="justify-content:center;margin-top:12px" id="flashBtns"><button id="flip" class="blue">Toon antwoord (spatie)</button></div>`; }
+  return `<div class="card">
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">Flashcards</h3>
+      <div class="row"><button class="small ${mode==="study"?"blue":""}" data-fmode="study">Studeren</button><button class="small ${mode==="list"?"blue":""}" data-fmode="list">Kernbegrippen (lijst)</button>
+      <button class="small primary" id="genCards">${s.cards.length?"+ Meer kaarten":"Flashcards genereren"}</button></div></div>
+    <div class="muted" style="margin:8px 0 14px">Herhaling met dozen: elke keer je een kaart kent, schuift ze een doos op en komt ze later terug (doos 1 tot 5: ${boxes.join(" · ")}).</div>
+    ${main}
+  </div>`;
+}
+const BOX_DAYS = [0, 1, 3, 7, 16];
+function rateCard(s, id, known){
+  const c = s.cards.find(x=>x.id===id);
+  c.box = known ? Math.min(4,(c.box||0)+1) : 0;
+  c.due = known ? Date.now() + BOX_DAYS[c.box]*86400000 : Date.now() + 60000*3;
+  save(); render();
+}
+
+/* ---------- oefenen ---------- */
+function tabPractice(s){
+  if(!s.summary) return `<div class="card muted">Voeg eerst een samenvatting toe.</div>`;
+  const p = route.practice;
+  const topics = [...new Set(s.exams.flatMap(e=>e.onderwerpen||e.vragen.map(q=>q.onderwerp)).filter(Boolean))];
+  if(p){
+    const q = p.qs[p.i];
+    if(!q) { const right=p.log.filter(Boolean).length;
+      return `<div class="card"><h3 style="margin-top:0">Klaar!</h3><div class="score">${right}/${p.qs.length}</div><div class="row"><button class="primary" id="pRestart">Nieuwe reeks</button></div></div>`; }
+    const ans = p.cur;
+    let body="";
+    if(q.type==="mc") body = q.opties.map((o,k)=>`<div class="opt ${ans===undefined?"":(k===q.juist?"right":(ans===k?"wrong":""))}" data-pick="${k}"><span>${"ABCD"[k]}. ${esc(o)}</span></div>`).join("") + (ans!==undefined?`<div class="expl">${esc(q.uitleg||"")}</div>`:"");
+    else body = `<div class="row"><input id="pNum" placeholder="Jouw antwoord" style="max-width:220px" value="${esc(p.numv||"")}" ${ans!==undefined?"disabled":""}><span class="muted">${esc(q.eenheid||"")}</span>${ans===undefined?`<button class="blue" id="pCheck">Controleer</button>`:""}</div>`
+      + (ans!==undefined?`<div style="margin-top:8px" class="${ans?"ok":"bad"}"><b>${ans?"Juist!":"Niet juist."}</b> Antwoord: ${esc(q.antwoord)} ${esc(q.eenheid||"")}</div><div class="expl">${esc(q.uitwerking||"")}</div>`:"");
+    return `<div class="card"><div class="row" style="justify-content:space-between"><span class="muted">Vraag ${p.i+1} van ${p.qs.length} · ${esc(q.onderwerp||"")}</span><span class="muted">${p.log.filter(Boolean).length} juist</span></div>
+      <div class="bar" style="margin:8px 0 14px"><div style="width:${p.i/p.qs.length*100}%"></div></div>
+      <div class="qt">${esc(q.vraag)}</div><div style="margin-top:10px">${body}</div>
+      <div class="row" style="justify-content:space-between;margin-top:14px"><button id="pStop">Stoppen</button>${ans!==undefined?`<button class="primary" id="pNext">Volgende →</button>`:""}</div></div>`;
+  }
+  const pool = s.exams.flatMap(e=>e.vragen).filter(q=>q.type!=="open").length;
+  return `<div class="card"><h3 style="margin-top:0">Oefenen met directe feedback</h3>
+    <p class="muted">Geen tijdsdruk: je ziet na elke vraag meteen of het juist is, met uitleg. Ideaal om zwakke onderwerpen bij te werken.</p>
+    <label>Onderwerp</label>
+    <div class="row"><input id="pTopic" list="topicList" placeholder="Alle onderwerpen, of typ een onderwerp" style="max-width:420px"><datalist id="topicList">${topics.map(t=>`<option value="${esc(t)}">`).join("")}</datalist></div>
+    <div class="row" style="margin-top:14px">
+      <button class="blue" id="pFromBank" ${pool?"":"disabled"}>Oefen met vragen uit mijn examens (${pool})</button>
+      <button class="primary" id="pGen">Nieuwe oefenreeks genereren (10 vragen)</button><span id="pStatus" class="muted"></span>
+    </div></div>
+    ${(s.practiceLog||[]).length?`<div class="card"><h3 style="margin-top:0">Vorige oefenreeksen</h3>${s.practiceLog.slice(-8).reverse().map(l=>`<div class="muted">${fmtDate(l.date)} · ${esc(l.topic||"alle onderwerpen")} · ${l.right}/${l.n}</div>`).join("")}</div>`:""}`;
+}
+
+/* ---------- vraag het (tutor) ---------- */
+function tabTutor(s){
+  if(!s.summary) return `<div class="card muted">Voeg eerst een samenvatting toe.</div>`;
+  const chat = s.chat || [];
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Vraag het aan je tutor</h3>${chat.length?`<button class="small" id="clearChat">Gesprek wissen</button>`:""}</div>
+  <p class="muted">Stel een vraag over de leerstof, bijvoorbeeld “Leg het verschil tussen type I- en type II-fouten uit met een voorbeeld” of “Wanneer gebruik ik een t-toets in plaats van een z-toets?”.</p>
+  <div class="chat" id="chat">${chat.map(m=>`<div class="msg ${m.role==="user"?"u":"a"}">${esc(m.content)}</div>`).join("")}</div>
+  <div class="row" style="margin-top:10px;flex-wrap:nowrap"><textarea id="chatIn" style="min-height:60px;flex:1" placeholder="Jouw vraag... (Enter om te versturen)"></textarea><button class="primary" id="chatSend">Vraag</button></div></div>`;
+}
+
+/* ---------- resultaten ---------- */
+function tabResults(s){
+  if(!s.results.length) return `<div class="card muted">Nog geen resultaten. Leg een proefexamen af.</div>`;
+  const agg = {};
+  s.results.forEach(r=>Object.entries(r.byTopic||{}).forEach(([t,v])=>{ agg[t]??={got:0,max:0}; agg[t].got+=Math.max(0,v.got); agg[t].max+=v.max; }));
+  const topics = Object.entries(agg).map(([t,v])=>({t,pct:v.max?v.got/v.max:0})).sort((a,b)=>a.pct-b.pct);
+  const pts = s.results.map(r=>r.score20);
+  const W=600,H=160,pad=24;
+  const path = pts.map((p,i)=>`${i?"L":"M"}${pad+(pts.length===1?0:i*(W-2*pad)/(pts.length-1))},${H-pad-p/20*(H-2*pad)}`).join(" ");
+  return `<div class="card"><h3 style="margin-top:0">Evolutie</h3>
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:640px">
+      <line x1="${pad}" x2="${W-pad}" y1="${H-pad-10/20*(H-2*pad)}" y2="${H-pad-10/20*(H-2*pad)}" stroke="#e0a000" stroke-dasharray="4 4"/>
+      <text x="${W-pad}" y="${H-pad-10/20*(H-2*pad)-4}" font-size="11" text-anchor="end" fill="#b26a00">10/20</text>
+      <path d="${path}" fill="none" stroke="#1d4fa3" stroke-width="2.5"/>
+      ${pts.map((p,i)=>`<circle cx="${pad+(pts.length===1?0:i*(W-2*pad)/(pts.length-1))}" cy="${H-pad-p/20*(H-2*pad)}" r="4" fill="#1d4fa3"/>`).join("")}
+    </svg></div>
+  <div class="card"><h3 style="margin-top:0">Sterktes en werkpunten (alle examens)</h3>
+    ${topics.map(x=>`<div style="margin:8px 0"><div class="row" style="justify-content:space-between"><span>${esc(x.t)}</span><span>${Math.round(x.pct*100)}%</span></div><div class="bar"><div style="width:${x.pct*100}%;background:${x.pct<.5?"var(--bad)":x.pct<.7?"#e0a000":"var(--ok)"}"></div></div></div>`).join("")}</div>
+  <div class="card"><h3 style="margin-top:0">Alle pogingen</h3><table><tr><th>Datum</th><th>Examen</th><th>Score</th><th></th></tr>
+    ${s.results.slice().reverse().map(r=>{const e=s.exams.find(x=>x.id===r.examId);return `<tr><td>${fmtDate(r.date)}</td><td>${esc(e?.titel||"(verwijderd)")}</td><td><b>${r.score20.toFixed(1)}/20</b>${r.pending.length?' <span class="warn">(open vragen niet verbeterd)</span>':""}</td><td>${e?`<button class="small" data-review="${r.id}">Bekijk</button>`:""}</td></tr>`;}).join("")}</table></div>`;
+}
+
+/* ======================= events ======================= */
+function bind(){
+  const s = subj();
+  // home
+  $("#btnNew")?.addEventListener("click", newSubject);
+  $("#btnImport")?.addEventListener("click", ()=>$("#importFile").click());
+  $("#importFile")?.addEventListener("change", importSubject);
+  $$("[data-open]").forEach(el=>{ if(el.classList.contains("subj")) el.addEventListener("click",()=>go({view:"subject",id:el.dataset.open})); });
+  // vak
+  $("#back")?.addEventListener("click", ev=>{ev.preventDefault();go({view:"home"});});
+  $("#backSubj")?.addEventListener("click", ev=>{ev.preventDefault();go({view:"subject",id:s.id,tab:"exam"});});
+  $$("[data-tab]").forEach(b=>b.addEventListener("click",()=>go({view:"subject",id:s.id,tab:b.dataset.tab})));
+  $("#btnDelete")?.addEventListener("click",()=>{ if(confirm(`Vak "${s.name}" met alle examens en resultaten verwijderen?`)){ delete S.subjects[s.id]; S.order=S.order.filter(x=>x!==s.id); save(); go({view:"home"}); }});
+  $("#btnRename")?.addEventListener("click",()=>{ const n=prompt("Nieuwe naam",s.name); if(n&&n.trim()){ s.name=n.trim(); save(); render(); }});
+  $("#btnExport")?.addEventListener("click",()=>download(`${s.name}.leerstof.json`, JSON.stringify({leerstofverwerker:1, vak:s},null,1)));
+  // samenvatting
+  $("#sumText")?.addEventListener("input", ev=>$("#sumCount").textContent=ev.target.value.length.toLocaleString("nl-BE")+" tekens");
+  $("#sumSave")?.addEventListener("click",()=>{ s.summary=$("#sumText").value.trim(); save(); toast("Samenvatting opgeslagen"); go({view:"subject",id:s.id,tab:"exam"}); });
+  $("#sumFile")?.addEventListener("change", readSummaryFile);
+  // examen
+  $("#genExam")?.addEventListener("click", genExam);
+  $$("[data-start]").forEach(b=>b.addEventListener("click",()=>{ if(s.attempt && !confirm("Er loopt al een examen. Dat stopzetten en een nieuw starten?")) return; startExam(s,b.dataset.start); }));
+  $$("[data-print]").forEach(b=>b.addEventListener("click",()=>printExam(s, b.dataset.print)));
+  $$("[data-delexam]").forEach(b=>b.addEventListener("click",()=>{ if(confirm("Dit proefexamen verwijderen?")){ s.exams=s.exams.filter(e=>e.id!==b.dataset.delexam); save(); render(); }}));
+  $("#resume")?.addEventListener("click",()=>go({view:"take",id:s.id}));
+  $("#dropAttempt")?.addEventListener("click",()=>{ delete s.attempt; save(); render(); });
+  // afleggen
+  if(route.view==="take"){
+    const a = s.attempt;
+    $$("input[type=radio]").forEach(r=>r.addEventListener("change",()=>{ const i=+r.name.slice(1); a.answers[i]=+r.value; save();
+      $$(`input[name=q${i}]`).forEach(x=>x.closest(".opt").classList.toggle("sel",x.checked)); markNav(i); }));
+    $$("[data-num]").forEach(inp=>inp.addEventListener("input",()=>{ a.answers[+inp.dataset.num]=inp.value; save(); markNav(+inp.dataset.num); }));
+    $$("textarea[data-open]").forEach(t=>t.addEventListener("input",()=>{ a.answers[+t.dataset.open]=t.value; save(); markNav(+t.dataset.open); }));
+    $$("[data-jump]").forEach(b=>b.addEventListener("click",()=>$("#q"+b.dataset.jump).scrollIntoView({behavior:"smooth",block:"center"})));
+    const sub = ()=>{ const e=s.exams.find(x=>x.id===a.examId); const open=e.vragen.length-Object.values(a.answers).filter(v=>v!==undefined&&v!=="").length;
+      if(confirm(open?`Je hebt nog ${open} vraag/vragen niet beantwoord. Toch indienen?`:"Examen indienen?")) submitExam(); };
+    $("#submitExam").addEventListener("click", sub); $("#submitExam2").addEventListener("click", sub);
+    if(examTimer) clearInterval(examTimer); examTimer = setInterval(tickTimer, 1000); tickTimer();
+  }
+  // review
+  $("#gradeAI")?.addEventListener("click", gradeOpen);
+  $("#wrongToCards")?.addEventListener("click", wrongToCards);
+  $$("[data-selfok]").forEach(b=>b.addEventListener("click",()=>{ const i=+b.dataset.selfok; const r=s.results.find(x=>x.id===route.resultId); const e=s.exams.find(x=>x.id===r.examId);
+    const v=parseNum($(`[data-self="${i}"]`).value); if(isNaN(v)) return toast("Vul een getal in.");
+    r.marks[i]=Math.max(0,Math.min(e.vragen[i].punten,v)); r.pending=r.pending.filter(x=>x!==i); computeScore(r,e); save(); render(); }));
+  $$("[data-review]").forEach(b=>b.addEventListener("click",()=>go({view:"review",id:s.id,resultId:b.dataset.review})));
+  // flashcards
+  $("#genCards")?.addEventListener("click", genCards);
+  $$("[data-fmode]").forEach(b=>b.addEventListener("click",()=>{ route.fmode=b.dataset.fmode; render(); }));
+  $$("[data-delcard]").forEach(b=>b.addEventListener("click",()=>{ s.cards=s.cards.filter(c=>c.id!==b.dataset.delcard); save(); render(); }));
+  $("#studyAll")?.addEventListener("click",ev=>{ev.preventDefault(); s.cards.forEach(c=>c.due=0); save(); render();});
+  const flip = ()=>{ const f=$("#flash"); if(!f||f.dataset.side==="back") return; const now=Date.now(); const c=s.cards.filter(c=>(c.due||0)<=now)[0];
+    f.dataset.side="back"; f.classList.add("back"); f.textContent=c.achter; math(f);
+    $("#flashBtns").innerHTML=`<button id="cNo">Nog niet gekend (1)</button><button class="primary" id="cYes">Gekend (2)</button>`;
+    $("#cNo").onclick=()=>rateCard(s,c.id,false); $("#cYes").onclick=()=>rateCard(s,c.id,true); };
+  $("#flip")?.addEventListener("click", flip); $("#flash")?.addEventListener("click", flip);
+  document.onkeydown = route.view==="subject" && route.tab==="flash" ? (ev)=>{ if(ev.target.tagName==="TEXTAREA"||ev.target.tagName==="INPUT") return;
+    if(ev.code==="Space"){ev.preventDefault();flip();} if(ev.key==="1") $("#cNo")?.click(); if(ev.key==="2") $("#cYes")?.click(); } : null;
+  // oefenen
+  $("#pFromBank")?.addEventListener("click",()=>{ const t=$("#pTopic").value.trim().toLowerCase();
+    let pool=s.exams.flatMap(e=>e.vragen).filter(q=>q.type!=="open"&&(!t||(q.onderwerp||"").toLowerCase().includes(t)));
+    if(!pool.length) return toast("Geen vragen gevonden voor dit onderwerp. Genereer een nieuwe reeks.");
+    pool = shuffle(pool).slice(0,15); route.practice={qs:pool,i:0,log:[],topic:$("#pTopic").value.trim()}; render(); });
+  $("#pGen")?.addEventListener("click", genPractice);
+  if(route.practice){ const p=route.practice; const q=p.qs[p.i];
+    $$("[data-pick]").forEach(o=>o.addEventListener("click",()=>{ if(p.cur!==undefined) return; p.cur=+o.dataset.pick; p.log[p.i]=p.cur===q.juist; render(); }));
+    $("#pCheck")?.addEventListener("click",()=>{ p.numv=$("#pNum").value; p.cur=numCorrect(q,p.numv); p.log[p.i]=p.cur; render(); });
+    $("#pNum")?.addEventListener("keydown",ev=>{ if(ev.key==="Enter") $("#pCheck")?.click(); });
+    $("#pNext")?.addEventListener("click",()=>{ p.i++; p.cur=undefined; p.numv=""; if(p.i>=p.qs.length){ s.practiceLog=s.practiceLog||[]; s.practiceLog.push({date:Date.now(),topic:p.topic,n:p.qs.length,right:p.log.filter(Boolean).length}); save(); } render(); });
+    $("#pStop")?.addEventListener("click",()=>{ route.practice=null; render(); });
+    $("#pRestart")?.addEventListener("click",()=>{ route.practice=null; render(); });
+  }
+  // tutor
+  $("#chatSend")?.addEventListener("click", sendChat);
+  $("#chatIn")?.addEventListener("keydown",ev=>{ if(ev.key==="Enter"&&!ev.shiftKey){ev.preventDefault();sendChat();} });
+  $("#clearChat")?.addEventListener("click",()=>{ s.chat=[]; save(); render(); });
+  const ch=$("#chat"); if(ch) ch.scrollTop=ch.scrollHeight;
+  // resultaten
+}
+function markNav(i){ const b=$(`[data-jump="${i}"]`); const v=subj().attempt.answers[i]; if(b) b.classList.toggle("done", v!==undefined && v!==""); }
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function busy(btn, on, label){ if(!btn) return; if(on){ btn.dataset.l=btn.innerHTML; btn.disabled=true; btn.innerHTML=`<span class="spinner"></span> ${label||"Bezig..."}`; } else { btn.disabled=false; btn.innerHTML=btn.dataset.l||btn.innerHTML; } }
+
+/* ======================= acties ======================= */
+function newSubject(){
+  const name = prompt("Naam van het vak (bv. Statistiek)"); if(!name||!name.trim()) return;
+  const id = uid();
+  S.subjects[id] = {id, name:name.trim(), summary:"", exams:[], cards:[], results:[], chat:[], practiceLog:[], created:Date.now()};
+  S.order.push(id); save(); go({view:"subject", id, tab:"sum"});
+}
+function importSubject(ev){
+  const f = ev.target.files[0]; if(!f) return;
+  f.text().then(t=>{ const d=JSON.parse(t); const v=d.vak; if(!v||!v.name) throw new Error("Geen geldig vakbestand.");
+    v.id=uid(); v.exams??=[]; v.cards??=[]; v.results??=[]; v.chat??=[]; v.practiceLog??=[]; delete v.attempt;
+    S.subjects[v.id]=v; S.order.push(v.id); save(); toast(`"${v.name}" geïmporteerd`); go({view:"subject",id:v.id}); })
+   .catch(e=>toast("Importeren mislukt: "+e.message));
+}
+function download(name, text){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:"application/json"})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+
+async function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("Kon "+src+" niet laden (geen internet?)")); document.head.appendChild(s); }); }
+async function readSummaryFile(ev){
+  const f = ev.target.files[0]; if(!f) return; const st=$("#sumStatus"); st.innerHTML=`<span class="spinner d"></span> Bestand lezen...`;
+  try{
+    let text="";
+    const ext = f.name.split(".").pop().toLowerCase();
+    if(ext==="pdf"){
+      if(!window.pdfjsLib) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js");
+      pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+      const pdf = await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;
+      for(let p=1;p<=pdf.numPages;p++){ st.textContent=`Pagina ${p}/${pdf.numPages}...`; const c=await (await pdf.getPage(p)).getTextContent();
+        let line="", out=[]; let lastY=null; c.items.forEach(it=>{ const y=it.transform[5]; if(lastY!==null&&Math.abs(y-lastY)>2){ out.push(line); line=""; } line+=it.str; lastY=y; }); out.push(line);
+        text += out.join("\n")+"\n\n"; }
+      if(text.replace(/\s/g,"").length < 50*pdf.numPages*0.2) toast("Deze PDF bevat weinig tekst (gescand?). Plak de tekst eventueel zelf.");
+    } else if(ext==="docx"){
+      if(!window.mammoth) await loadScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js");
+      text = (await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value;
+    } else text = await f.text();
+    text = text.replace(/\n{3,}/g,"\n\n").trim();
+    const ta=$("#sumText"); ta.value = ta.value.trim() ? ta.value.trim()+"\n\n"+text : text; ta.dispatchEvent(new Event("input"));
+    st.textContent = `${f.name} ingelezen. Controleer de tekst en klik op Opslaan.`;
+  }catch(e){ st.textContent=""; toast("Lezen mislukt: "+e.message); }
+}
+
+function normalizeExam(d, cfg){
+  const qs = (d.vragen||[]).map(q=>{
+    const t = (q.type||"").toLowerCase();
+    if(t==="mc"){ if(!Array.isArray(q.opties)||q.opties.length<2) return null; q.juist=Number(q.juist); if(!(q.juist>=0&&q.juist<q.opties.length)) return null; q.punten=Number(q.punten)||1; }
+    else if(t==="num"){ q.antwoord=parseNum(q.antwoord); if(isNaN(q.antwoord)) return null; q.punten=Number(q.punten)||2; }
+    else if(t==="open"){ q.punten=Number(q.punten)||3; q.sleutel = Array.isArray(q.sleutel)?q.sleutel:[]; }
+    else return null;
+    q.type=t; return q;
+  }).filter(Boolean);
+  if(!qs.length) throw new Error("Er zaten geen bruikbare vragen in het antwoord.");
+  return {id:uid(), titel:d.titel||"Proefexamen", onderwerpen:d.onderwerpen||[], vragen:qs, created:Date.now(), duur:cfg.dur, gokcorrectie:cfg.guess};
+}
+async function genExam(){
+  const s=subj(); const btn=$("#genExam");
+  const cfg={mc:+$("#cMc").value||0, num:+$("#cNum").value||0, open:+$("#cOpen").value||0, dur:+$("#cDur").value||0, level:$("#cLevel").value, guess:$("#cGuess").value==="1"};
+  if(cfg.mc+cfg.num+cfg.open===0) return toast("Kies minstens één vraag.");
+  busy(btn,true,"Examen opstellen... (dit kan 1 tot 3 minuten duren)");
+  try{
+    const txt = await askClaude({system:SYS_EXAM, prompt:examPrompt(s,cfg), expectJSON:true, title:"Proefexamen opstellen"});
+    const ex = normalizeExam(parseJSON(txt), cfg);
+    s.exams.push(ex); save(); toast(`Proefexamen klaar: ${ex.vragen.length} vragen`); render();
+  }catch(e){ if(e.message!=="Geannuleerd") toast(e.message,6000); busy(btn,false); }
+}
+async function genPractice(){
+  const s=subj(); const btn=$("#pGen"); const topic=$("#pTopic").value.trim();
+  busy(btn,true,"Reeks maken...");
+  try{
+    const cfg={mc:7,num:3,open:0,level:"gemiddeld, met nadruk op veelgemaakte fouten",practice:true,topic, dur:0, guess:false};
+    const ex = normalizeExam(parseJSON(await askClaude({system:SYS_EXAM, prompt:examPrompt(s,cfg), expectJSON:true, title:"Oefenreeks maken"})), cfg);
+    route.practice={qs:ex.vragen,i:0,log:[],topic}; render();
+  }catch(e){ if(e.message!=="Geannuleerd") toast(e.message,6000); busy(btn,false); }
+}
+async function genCards(){
+  const s=subj(); const btn=$("#genCards");
+  busy(btn,true,"Kaarten maken...");
+  try{
+    const d = parseJSON(await askClaude({system:SYS_FLASH, prompt:flashPrompt(s, s.cards.length?20:40) + (s.cards.length?`\n\nDeze kaarten bestaan al, maak nieuwe: ${s.cards.map(c=>c.voor).join(" | ")}`:""), expectJSON:true, title:"Flashcards maken"}));
+    const add = (d.kaarten||[]).filter(k=>k.voor&&k.achter).map(k=>({id:uid(), onderwerp:k.onderwerp||"", voor:k.voor, achter:k.achter, box:0, due:0}));
+    s.cards.push(...add); save(); toast(`${add.length} flashcards toegevoegd`); render();
+  }catch(e){ if(e.message!=="Geannuleerd") toast(e.message,6000); busy(btn,false); }
+}
+async function gradeOpen(){
+  const s=subj(); const r=s.results.find(x=>x.id===route.resultId); const e=s.exams.find(x=>x.id===r.examId); const btn=$("#gradeAI");
+  const items = r.pending.map(i=>({id:String(i), vraag:e.vragen[i].vraag, punten:e.vragen[i].punten, modelantwoord:e.vragen[i].modelantwoord, sleutel:e.vragen[i].sleutel, antwoord:r.answers[i]}));
+  busy(btn,true,"Verbeteren...");
+  try{
+    const d = parseJSON(await askClaude({system:SYS_GRADE, prompt:gradePrompt(items), maxTokens:8000, expectJSON:true, title:"Open vragen verbeteren"}));
+    (d.resultaten||[]).forEach(x=>{ const i=+x.id; if(!r.pending.includes(i)) return; r.marks[i]=Math.max(0,Math.min(e.vragen[i].punten, Number(x.score)||0)); r.feedback[i]=x.feedback||""; r.pending=r.pending.filter(p=>p!==i); });
+    computeScore(r,e); save(); toast("Open vragen verbeterd"); render();
+  }catch(err){ if(err.message!=="Geannuleerd") toast(err.message,6000); busy(btn,false); }
+}
+function wrongToCards(){
+  const s=subj(); const r=s.results.find(x=>x.id===route.resultId); const e=s.exams.find(x=>x.id===r.examId); let n=0;
+  e.vragen.forEach((q,i)=>{ if((r.marks[i]??0) >= q.punten) return;
+    const back = q.type==="mc" ? `${q.opties[q.juist]}\n\n${q.uitleg||""}` : q.type==="num" ? `${q.antwoord} ${q.eenheid||""}\n\n${q.uitwerking||""}` : q.modelantwoord;
+    if(s.cards.some(c=>c.voor===q.vraag)) return;
+    s.cards.push({id:uid(), onderwerp:q.onderwerp||"", voor:q.vraag, achter:back, box:0, due:0}); n++; });
+  save(); toast(n?`${n} flashcard(s) toegevoegd`:"Geen nieuwe fouten om toe te voegen");
+}
+async function sendChat(){
+  const s=subj(); const inp=$("#chatIn"); const q=inp.value.trim(); if(!q) return;
+  s.chat=s.chat||[]; s.chat.push({role:"user",content:q}); save(); render();
+  const btn=$("#chatSend"); busy(btn,true,"");
+  const sys = SYS_TUTOR + `\n\nVAK: ${s.name}\nSAMENVATTING:\n"""\n${s.summary}\n"""`;
+  try{
+    let txt;
+    if(provider()!=="manual") txt = await callApi(sys, s.chat.slice(-12).map(m=>({role:m.role,content:m.content})), 4000);
+    else txt = await manualRound(sys, s.chat.slice(-6).map(m=>(m.role==="user"?"STUDENT: ":"TUTOR: ")+m.content).join("\n\n"), false, "Vraag aan je tutor");
+    s.chat.push({role:"assistant",content:txt}); save(); render();
+  }catch(e){ s.chat.pop(); save(); render(); if(e.message!=="Geannuleerd") toast(e.message,6000); $("#chatIn").value=q; }
+}
+function printExam(s, id){
+  const e=s.exams.find(x=>x.id===id);
+  const w = window.open("","_blank");
+  const qs = e.vragen.map((q,i)=>`<div class="q"><b>Vraag ${i+1}</b> (${q.punten} pt) <i>${esc(q.onderwerp||"")}</i><p>${esc(q.vraag)}</p>${q.type==="mc"?`<ol type="A">${q.opties.map(o=>`<li>${esc(o)}</li>`).join("")}</ol>`:`<div style="height:${q.type==="open"?160:70}px;border:1px solid #ccc;border-radius:6px"></div>`}</div>`).join("");
+  const key = e.vragen.map((q,i)=>`<p><b>${i+1}.</b> ${q.type==="mc"?"ABCD"[q.juist]+" – "+esc(q.uitleg||""):q.type==="num"?esc(q.antwoord+" "+(q.eenheid||""))+" – "+esc(q.uitwerking||""):esc(q.modelantwoord||"")}</p>`).join("");
+  w.document.write(`<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><title>${esc(e.titel)}</title><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"><\/script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"><\/script><style>body{font-family:Georgia,serif;max-width:780px;margin:30px auto;line-height:1.5;white-space:normal}.q{margin:18px 0;page-break-inside:avoid}p{white-space:pre-wrap}</style></head><body>
+  <h1>${esc(s.name)}</h1><h2>${esc(e.titel)}</h2><p>Duur: ${e.duur||"vrij"} minuten · ${e.gokcorrectie?"Meerkeuze met gokcorrectie (fout = −1/3)":"Geen gokcorrectie"}</p>${qs}
+  <div style="page-break-before:always"></div><h2>Verbetersleutel</h2>${key}
+  <script>window.onload=()=>{try{renderMathInElement(document.body,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}]})}catch(e){};setTimeout(()=>print(),400)}<\/script></body></html>`);
+  w.document.close();
+}
+
+/* ======================= modals & instellingen ======================= */
+function openModal(html){ $("#modalRoot").innerHTML = `<div class="modal-bg"><div class="modal">${html}</div></div>`; return $(".modal"); }
+function closeModal(){ $("#modalRoot").innerHTML=""; }
+function openSettings(){
+  const prov = S.provider || (S.geminiKey?"gemini":S.apiKey?"claude":"gemini");
+  const m = openModal(`<h2>Instellingen</h2>
+    <label>Welke AI gebruikt de app?</label>
+    <select id="setProv">
+      <option value="gemini" ${prov==="gemini"?"selected":""}>Google Gemini (gratis sleutel)</option>
+      <option value="claude" ${prov==="claude"?"selected":""}>Claude (betaalde API-sleutel)</option>
+      <option value="manual" ${prov==="manual"?"selected":""}>Geen sleutel: kopiëren en plakken in claude.ai</option>
+    </select>
+    <div id="pGem" class="card" style="margin-top:12px">
+      <b>Gratis Gemini-sleutel</b>
+      <ol class="muted" style="font-size:14px;padding-left:18px;margin:6px 0">
+        <li>Ga naar <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> en log in met je Google-account.</li>
+        <li>Klik op <i>Create API key</i> en kopieer de sleutel.</li>
+        <li>Plak ze hieronder en klik op <i>Sleutel testen</i>.</li>
+      </ol>
+      <input id="setGKey" type="password" placeholder="AIza..." value="${esc(S.geminiKey||"")}">
+      <div class="row" style="margin-top:8px"><button class="blue small" id="gTest">Sleutel testen</button><span id="gStatus" class="muted"></span></div>
+      <label>Model</label>
+      <select id="setGModel"><option value="${esc(S.geminiModel||"")}">${esc(S.geminiModel||"Automatisch (test eerst je sleutel)")}</option></select>
+      <p class="muted" style="font-size:13px">Het gratis niveau heeft een limiet per minuut en per dag; voor een student is dat ruim genoeg. Let op: bij het gratis niveau mag Google je ingestuurde tekst gebruiken om zijn diensten te verbeteren. Stuur dus geen privégegevens mee.</p>
+    </div>
+    <div id="pCla" class="card" style="margin-top:12px">
+      <b>Claude API-sleutel</b>
+      <input id="setKey" type="password" placeholder="sk-ant-..." value="${esc(S.apiKey)}" style="margin-top:6px">
+      <p class="muted" style="font-size:13px">Aan te maken op <a href="https://platform.claude.com" target="_blank" rel="noopener">platform.claude.com</a>, betalend per gebruik (een proefexamen kost enkele eurocent).</p>
+      <label>Model</label>
+      <select id="setModel">${[["claude-opus-5-5","Claude Opus 5.5 (beste kwaliteit)"],["claude-sonnet-5-5","Claude Sonnet 5.5 (sneller, goedkoper)"],["claude-haiku-5-5","Claude Haiku 5.5 (snelst, goedkoopst)"]].map(([v,l])=>`<option value="${v}" ${S.model===v?"selected":""}>${l}</option>`).join("")}</select>
+    </div>
+    <p class="muted" style="font-size:13px">Sleutels blijven alleen in deze browser bewaard.</p>
+    <h3 style="margin-top:20px">Back-up</h3>
+    <div class="row"><button id="bkOut">Alles exporteren</button><button id="bkIn">Back-up terugzetten</button><input type="file" id="bkFile" accept=".json" hidden></div>
+    <div class="row" style="justify-content:flex-end;margin-top:20px"><button id="setCancel">Sluiten</button><button class="primary" id="setSave">Opslaan</button></div>`);
+  const sync=()=>{ const v=$("#setProv",m).value; $("#pGem",m).style.display=v==="gemini"?"":"none"; $("#pCla",m).style.display=v==="claude"?"":"none"; };
+  $("#setProv",m).onchange=sync; sync();
+  $("#gTest",m).onclick=async ()=>{ const key=$("#setGKey",m).value.trim(); const st=$("#gStatus",m); if(!key) return toast("Plak eerst je sleutel.");
+    st.innerHTML=`<span class="spinner d"></span> Testen...`;
+    try{ const ms=await listGeminiModels(key); if(!ms.length) throw new Error("Geen modellen beschikbaar voor deze sleutel.");
+      const best=pickGeminiModel(ms); const cur=$("#setGModel",m).value;
+      $("#setGModel",m).innerHTML=ms.map(x=>`<option value="${esc(x.id)}" ${(cur?x.id===cur:x.id===best)?"selected":""}>${esc(x.label)}${x.id===best?" (aanbevolen)":""}</option>`).join("");
+      st.innerHTML=`<span class="ok">Sleutel werkt ✓</span>`; }
+    catch(e){ st.innerHTML=`<span class="bad">${esc(e.message)}</span>`; } };
+  $("#setCancel",m).onclick=closeModal;
+  $("#setSave",m).onclick=()=>{ S.provider=$("#setProv",m).value; S.geminiKey=$("#setGKey",m).value.trim(); S.geminiModel=$("#setGModel",m).value;
+    S.apiKey=$("#setKey",m).value.trim(); S.model=$("#setModel",m).value; save(); closeModal();
+    toast(provider()==="manual"&&S.provider!=="manual"?"Opgeslagen, maar zonder sleutel werkt de app via kopiëren en plakken.":"Instellingen opgeslagen"); render(); };
+  $("#bkOut",m).onclick=()=>download("leerstofverwerker-backup.json", JSON.stringify({...S, apiKey:"", geminiKey:""}));
+  $("#bkIn",m).onclick=()=>$("#bkFile",m).click();
+  $("#bkFile",m).onchange=ev=>ev.target.files[0].text().then(t=>{ const d=JSON.parse(t); if(!d.subjects) throw new Error("Ongeldig bestand");
+    if(!confirm("Alle huidige vakken vervangen door deze back-up?")) return; Object.assign(d,{apiKey:S.apiKey, geminiKey:S.geminiKey, geminiModel:S.geminiModel, provider:S.provider}); S=d; save(); closeModal(); go({view:"home"}); }).catch(e=>toast("Mislukt: "+e.message));
+}
+
+/* ======================= demo-inhoud ======================= */
+// Voorgeladen vakken (worden één keer toegevoegd als ze nog niet bestaan).
+const PRELOAD = window.LSV_PRELOAD || [];
+PRELOAD.forEach(v=>{ if(!S.order.some(id=>S.subjects[id]?.preloadKey===v.preloadKey)){ const id=uid(); S.subjects[id]={...structuredClone(v), id}; S.order.push(id); } });
+if(PRELOAD.length) save();
+
+window.addEventListener("load", ()=>render());
+render();
+</script>
+</body>
+</html>
