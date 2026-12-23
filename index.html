@@ -398,6 +398,7 @@ function viewTake(){
   const e = s.exams.find(x=>x.id===a.examId);
   return `
   <div class="examtop">
+    <button id="examHome" class="small">← Terug naar start</button>
     <div><b>${esc(e.titel)}</b><div class="muted">${e.vragen.length} vragen · ${a.guess?"gokcorrectie aan":"geen gokcorrectie"}</div></div>
     <div style="flex:1"></div>
     <div class="timer" id="timer">${a.duration?"":"∞"}</div>
@@ -459,7 +460,7 @@ function viewReview(){
   const pend = r.pending.length;
   const topics = Object.entries(r.byTopic).map(([t,v])=>({t, pct: v.max? Math.max(0,v.got)/v.max : 0})).sort((a,b)=>a.pct-b.pct);
   return `
-  <a href="#" id="backSubj" class="muted">← ${esc(s.name)}</a>
+  <div class="row"><a href="#" id="backSubj" class="muted">← ${esc(s.name)}</a><a href="#" class="muted goHome">Startpagina</a></div>
   <div class="card" style="margin-top:8px">
     <div class="row" style="justify-content:space-between;align-items:flex-start">
       <div><div class="muted">${esc(e.titel)} · ${fmtDate(r.date)} · ${Math.round(r.seconds/60)} min</div>
@@ -480,7 +481,7 @@ function viewReview(){
 }
 function viewAnswers(){
   const s = subj(); const e = s.exams.find(x=>x.id===route.examId);
-  return `<a href="#" id="backSubj" class="muted">← ${esc(s.name)}</a>
+  return `<div class="row"><a href="#" id="backSubj" class="muted">← ${esc(s.name)}</a><a href="#" class="muted goHome">Startpagina</a></div>
   <div class="card" style="margin-top:8px"><h2 style="margin:0">Antwoorden: ${esc(e.titel)}</h2><div class="muted">${e.vragen.length} vragen · het juiste antwoord staat in het groen, met uitleg eronder</div></div>
   ${e.vragen.map((q,i)=>`<div class="q"><div class="qh"><div><span class="pill">Vraag ${i+1}</span><span class="muted">${esc(q.onderwerp||"")}</span></div></div>
     <div class="qt">${esc(q.vraag)}</div><div style="margin-top:10px">
@@ -609,6 +610,7 @@ function bind(){
   $$("[data-open]").forEach(el=>{ if(el.classList.contains("subj")) el.addEventListener("click",()=>go({view:"subject",id:el.dataset.open})); });
   // vak
   $("#back")?.addEventListener("click", ev=>{ev.preventDefault();go({view:"home"});});
+  $$(".goHome").forEach(a=>a.addEventListener("click", ev=>{ev.preventDefault();go({view:"home"});}));
   $("#backSubj")?.addEventListener("click", ev=>{ev.preventDefault();go({view:"subject",id:s.id,tab:"exam"});});
   $$("[data-tab]").forEach(b=>b.addEventListener("click",()=>go({view:"subject",id:s.id,tab:b.dataset.tab})));
   $("#btnDelete")?.addEventListener("click",()=>{ if(confirm(`Vak "${s.name}" met alle examens en resultaten verwijderen?`)){ delete S.subjects[s.id]; S.order=S.order.filter(x=>x!==s.id); save(); go({view:"home"}); }});
@@ -635,7 +637,8 @@ function bind(){
     $$("[data-jump]").forEach(b=>b.addEventListener("click",()=>$("#q"+b.dataset.jump).scrollIntoView({behavior:"smooth",block:"center"})));
     const sub = ()=>{ const e=s.exams.find(x=>x.id===a.examId); const open=e.vragen.length-Object.values(a.answers).filter(v=>v!==undefined&&v!=="").length;
       if(confirm(open?`Je hebt nog ${open} vraag/vragen niet beantwoord. Toch indienen?`:"Examen indienen?")) submitExam(); };
-    $("#submitExam").addEventListener("click", sub); $("#submitExam2").addEventListener("click", sub);
+    $("#submitExam").addEventListener("click", sub);
+    $("#examHome").addEventListener("click", ()=>{ toast("Je examen is bewaard. Via het vak kan je later verdergaan."); go({view:"home"}); }); $("#submitExam2").addEventListener("click", sub);
     if(examTimer) clearInterval(examTimer); examTimer = setInterval(tickTimer, 1000); tickTimer();
   }
   // review
